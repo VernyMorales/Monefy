@@ -2,42 +2,29 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b1120" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Monefy" />
-  <meta name="application-name" content="Monefy" />
-  <meta name="description" content="Monefy - Control de finanzas personales, tarjetas, gastos fijos y metas de ahorro" />
-  <title>Monefy — Finanzas Personales</title>
-  <link id="favicon-link" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230b1120'/%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2310b981'/%3E%3Cstop offset='100%25' stop-color='%233b82f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='256' cy='256' r='176' fill='url(%23g)' opacity='0.18'/%3E%3Cpath d='M148 344V176l108 104 108-104v168' fill='none' stroke='url(%23g)' stroke-width='42' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-  <link id="apple-icon-link" rel="apple-touch-icon" href="" />
-  <link id="manifest-link" rel="manifest" href="" />
+  <title>Monefy — Finanzas Personales &amp; Bancos</title>
   <style>
     :root {
-      --bg-primary: #0b1120;
-      --bg-secondary: #111827;
-      --bg-card: #162033;
-      --bg-card-hover: #1c2942;
-      --border: #24324d;
-      --text-primary: #f8fafc;
-      --text-secondary: #94a3b8;
-      --text-muted: #64748b;
-      --accent-emerald: #10b981;
-      --accent-emerald-soft: rgba(16, 185, 129, 0.14);
-      --accent-blue: #3b82f6;
-      --accent-blue-soft: rgba(59, 130, 246, 0.14);
-      --accent-amber: #f59e0b;
-      --accent-amber-soft: rgba(245, 158, 11, 0.14);
-      --accent-rose: #f43f5e;
-      --accent-rose-soft: rgba(244, 63, 94, 0.14);
-      --accent-violet: #8b5cf6;
-      --shadow-lg: 0 12px 30px -8px rgba(0, 0, 0, 0.5);
-      --radius-lg: 18px;
-      --radius-md: 12px;
-      --radius-sm: 8px;
-      --safe-top: env(safe-area-inset-top, 0px);
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --bg: #0b1120;
+      --bg-card: #111827;
+      --bg-elevated: #1e293b;
+      --border: #283548;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #10b981;
+      --primary-dark: #059669;
+      --accent: #3b82f6;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --bac: #e11d48;
+      --davi: #dc2626;
+      --radius: 16px;
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
     }
 
     * {
@@ -49,34 +36,31 @@
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
-      background-color: var(--bg-primary);
-      color: var(--text-primary);
-      line-height: 1.45;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 92px;
       min-height: 100vh;
-      padding-top: var(--safe-top);
-      padding-bottom: calc(82px + var(--safe-bottom));
     }
 
     /* Header */
-    .topbar {
+    header {
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(11, 17, 32, 0.88);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      background: rgba(11, 17, 32, 0.92);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
+      padding: 14px 18px;
     }
 
-    .topbar-inner {
-      max-width: 1180px;
+    .header-inner {
+      max-width: 960px;
       margin: 0 auto;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      flex-wrap: wrap;
     }
 
     .brand {
@@ -86,217 +70,89 @@
     }
 
     .brand-logo {
-      width: 38px;
-      height: 38px;
-      border-radius: 11px;
-      background: linear-gradient(135deg, #10b981, #3b82f6);
-      display: grid;
-      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      display: flex;
+      align-items: center;
+      justify-content: center;
       font-weight: 800;
       font-size: 18px;
       color: #fff;
-      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
     }
 
-    .brand-title h1 {
+    .brand h1 {
       font-size: 1.15rem;
       font-weight: 700;
       letter-spacing: -0.02em;
     }
 
-    .brand-title span {
-      font-size: 0.74rem;
-      color: var(--text-secondary);
+    .brand span {
       display: block;
+      font-size: 0.72rem;
+      color: var(--text-muted);
     }
 
-    .topbar-controls {
+    .header-actions {
       display: flex;
       align-items: center;
       gap: 8px;
-      flex-wrap: wrap;
     }
 
     .fx-pill {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--bg-card);
+      background: var(--bg-elevated);
       border: 1px solid var(--border);
+      color: var(--text);
       padding: 6px 10px;
       border-radius: 999px;
-      font-size: 0.8rem;
-      color: var(--text-secondary);
-    }
-
-    .fx-pill input {
-      width: 58px;
-      background: transparent;
-      border: none;
-      color: var(--text-primary);
-      font-weight: 700;
-      font-size: 0.82rem;
-      text-align: right;
-      outline: none;
-    }
-
-    .currency-toggle {
-      display: inline-flex;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 3px;
-    }
-
-    .currency-toggle button {
-      border: none;
-      background: transparent;
-      color: var(--text-secondary);
       font-size: 0.78rem;
-      font-weight: 700;
-      padding: 5px 11px;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-
-    .currency-toggle button.active {
-      background: var(--accent-emerald);
-      color: #052e16;
-    }
-
-    .btn {
-      border: none;
-      border-radius: var(--radius-sm);
-      padding: 9px 14px;
-      font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: transform 0.12s, opacity 0.2s, background 0.2s;
     }
 
-    .btn:active {
-      transform: scale(0.97);
-    }
-
-    .btn-primary {
-      background: linear-gradient(135deg, #10b981, #059669);
+    .btn-sync {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
       color: #fff;
-      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
-    }
-
-    .btn-secondary {
-      background: var(--bg-card);
-      color: var(--text-primary);
-      border: 1px solid var(--border);
-    }
-
-    .btn-danger {
-      background: var(--accent-rose-soft);
-      color: var(--accent-rose);
-      border: 1px solid rgba(244, 63, 94, 0.25);
-    }
-
-    .btn-sm {
-      padding: 6px 10px;
-      font-size: 0.78rem;
-    }
-
-    /* Desktop Nav */
-    .desktop-nav {
-      max-width: 1180px;
-      margin: 14px auto 0;
-      padding: 0 16px;
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-    }
-
-    .nav-tab {
-      background: var(--bg-secondary);
-      color: var(--text-secondary);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 8px 16px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.2s;
-    }
-
-    .nav-tab.active {
-      background: var(--accent-blue-soft);
-      color: #60a5fa;
-      border-color: rgba(59, 130, 246, 0.45);
-    }
-
-    /* Bottom Mobile Nav */
-    .mobile-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      z-index: 45;
-      background: rgba(17, 24, 39, 0.94);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border-top: 1px solid var(--border);
-      display: none;
-      justify-content: space-around;
-      padding: 8px 4px calc(8px + var(--safe-bottom));
-    }
-
-    .mobile-nav button {
-      background: transparent;
       border: none;
-      color: var(--text-secondary);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      font-size: 0.68rem;
-      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
       cursor: pointer;
-      padding: 4px 8px;
-      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+      transition: transform 0.15s ease, opacity 0.15s ease;
     }
 
-    .mobile-nav button.active {
-      color: var(--accent-emerald);
+    .btn-sync:active {
+      transform: scale(0.96);
     }
 
-    .mobile-nav svg {
-      width: 20px;
-      height: 20px;
+    .btn-sync.syncing svg {
+      animation: spin 1s linear infinite;
     }
 
-    @media (max-width: 768px) {
-      .desktop-nav {
-        display: none;
-      }
-      .mobile-nav {
-        display: flex;
-      }
+    @keyframes spin {
+      100% { transform: rotate(360deg); }
     }
 
-    /* Main Layout */
-    .container {
-      max-width: 1180px;
-      margin: 18px auto;
-      padding: 0 16px;
+    /* Main Container */
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 18px;
     }
 
-    .tab-panel {
+    .view {
       display: none;
-      animation: fadeIn 0.22s ease;
+      animation: fadeIn 0.2s ease;
     }
 
-    .tab-panel.active {
+    .view.active {
       display: block;
     }
 
@@ -305,348 +161,297 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* KPI Grid */
-    .kpi-grid {
+    /* Status Banner */
+    .sync-banner {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 6px;
+      background: var(--warning);
+    }
+
+    .sync-dot.ok { background: var(--primary); }
+    .sync-dot.err { background: var(--danger); }
+
+    /* Cards & Grid */
+    .grid-2 {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
-      margin-bottom: 18px;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
     }
 
-    @media (max-width: 960px) {
-      .kpi-grid {
-        grid-template-columns: repeat(2, 1fr);
-      }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
     }
 
-    @media (max-width: 520px) {
-      .kpi-grid {
-        grid-template-columns: 1fr;
-      }
+    @media (max-width: 640px) {
+      .grid-3 { grid-template-columns: 1fr; }
     }
 
     .card {
       background: var(--bg-card);
       border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
+      border-radius: var(--radius);
       padding: 16px;
-      box-shadow: var(--shadow-lg);
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
     }
 
-    .kpi-card {
-      position: relative;
-      overflow: hidden;
-    }
-
-    .kpi-label {
-      font-size: 0.78rem;
-      color: var(--text-secondary);
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 8px;
-    }
-
-    .kpi-value {
-      font-size: 1.48rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
+    .stat-label {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
       margin-bottom: 4px;
     }
 
-    .kpi-sub {
-      font-size: 0.76rem;
+    .stat-value {
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .stat-sub {
+      font-size: 0.78rem;
       color: var(--text-muted);
+      margin-top: 2px;
     }
 
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 3px 8px;
-      border-radius: 999px;
-      font-size: 0.72rem;
-      font-weight: 700;
-    }
-
-    .badge-emerald { background: var(--accent-emerald-soft); color: var(--accent-emerald); }
-    .badge-blue { background: var(--accent-blue-soft); color: #60a5fa; }
-    .badge-amber { background: var(--accent-amber-soft); color: var(--accent-amber); }
-    .badge-rose { background: var(--accent-rose-soft); color: var(--accent-rose); }
-
-    /* Two Column Grid */
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1.2fr 1fr;
-      gap: 16px;
-      margin-bottom: 18px;
-    }
-
-    @media (max-width: 900px) {
-      .grid-2 {
-        grid-template-columns: 1fr;
-      }
-    }
+    .text-green { color: var(--primary); }
+    .text-red { color: var(--danger); }
+    .text-blue { color: var(--accent); }
+    .text-amber { color: var(--warning); }
 
     .section-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 14px;
-      flex-wrap: wrap;
+      margin: 18px 0 10px;
     }
 
     .section-title {
       font-size: 1rem;
       font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 8px;
     }
 
-    /* Progress Bar */
-    .progress-wrap {
-      background: var(--bg-secondary);
-      border-radius: 999px;
-      height: 11px;
-      overflow: hidden;
+    /* Buttons */
+    .btn {
+      background: var(--bg-elevated);
       border: 1px solid var(--border);
-      margin: 10px 0;
-    }
-
-    .progress-fill {
-      height: 100%;
-      border-radius: 999px;
-      transition: width 0.35s ease;
-    }
-
-    /* Alert List */
-    .alert-item {
-      display: flex;
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 12px;
-      background: var(--bg-secondary);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      margin-bottom: 8px;
+      justify-content: center;
+      gap: 6px;
     }
 
-    .alert-item:last-child {
-      margin-bottom: 0;
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
     }
 
-    /* Credit Cards */
-    .cc-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
-      margin-bottom: 18px;
+    .btn-accent {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
     }
 
-    @media (max-width: 960px) {
-      .cc-grid {
-        grid-template-columns: 1fr;
-      }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
     }
 
-    .cc-card {
-      border-radius: 20px;
-      padding: 18px;
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.76rem;
+      border-radius: 8px;
+    }
+
+    /* Credit Cards UI */
+    .credit-card {
+      border-radius: 16px;
+      padding: 16px;
       color: #fff;
       position: relative;
       overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: var(--shadow-lg);
+      margin-bottom: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
     }
 
-    .cc-davi-visa {
-      background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 55%, #450a0a 100%);
+    .cc-bac {
+      background: linear-gradient(135deg, #be123c 0%, #881337 100%);
     }
 
-    .cc-davi-mc {
-      background: linear-gradient(135deg, #1e293b 0%, #991b1b 70%, #0f172a 100%);
+    .cc-davi {
+      background: linear-gradient(135deg, #dc2626 0%, #7f1d1d 100%);
     }
 
-    .cc-bac-amex {
-      background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 65%, #0284c7 100%);
+    .cc-other {
+      background: linear-gradient(135deg, #1d4ed8 0%, #1e3a8a 100%);
     }
 
     .cc-top {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
-      margin-bottom: 16px;
+      align-items: center;
+      margin-bottom: 12px;
     }
 
-    .cc-bank {
-      font-size: 0.74rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      opacity: 0.85;
+    .cc-badge {
+      background: rgba(0, 0, 0, 0.28);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
       font-weight: 700;
     }
 
-    .cc-name {
-      font-size: 1.05rem;
-      font-weight: 800;
-    }
-
-    .cc-balances {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      background: rgba(0, 0, 0, 0.26);
-      padding: 10px 12px;
-      border-radius: 12px;
-      margin-bottom: 12px;
-    }
-
-    .cc-bal-label {
-      font-size: 0.7rem;
-      opacity: 0.8;
-    }
-
-    .cc-bal-val {
-      font-size: 0.96rem;
-      font-weight: 800;
-    }
-
-    .cc-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.75rem;
-      opacity: 0.9;
-      margin-bottom: 12px;
-    }
-
-    .cc-actions {
-      display: flex;
-      gap: 8px;
-    }
-
-    .cc-actions button {
-      flex: 1;
+    .progress-bar {
+      width: 100%;
+      height: 8px;
       background: rgba(255, 255, 255, 0.16);
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      color: #fff;
-      padding: 7px 10px;
-      border-radius: 9px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      cursor: pointer;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 6px;
     }
 
-    .cc-actions button:hover {
-      background: rgba(255, 255, 255, 0.26);
+    .progress-fill {
+      height: 100%;
+      background: #fff;
+      border-radius: 999px;
+      transition: width 0.3s ease;
     }
 
-    /* Tables / Lists */
-    .list-row {
+    /* Lists */
+    .list-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 12px;
-      background: var(--bg-secondary);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      margin-bottom: 8px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
     }
 
-    .list-row-left {
+    .list-item:last-child {
+      border-bottom: none;
+    }
+
+    .item-left {
       display: flex;
       align-items: center;
-      gap: 11px;
+      gap: 12px;
       min-width: 0;
     }
 
-    .icon-box {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      display: grid;
-      place-items: center;
-      font-weight: 700;
+    .item-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--bg-elevated);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
       flex-shrink: 0;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
     }
 
-    .row-title {
-      font-weight: 700;
-      font-size: 0.9rem;
+    .item-info {
+      min-width: 0;
+    }
+
+    .item-title {
+      font-weight: 600;
+      font-size: 0.92rem;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .row-sub {
+    .item-meta {
       font-size: 0.75rem;
-      color: var(--text-secondary);
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
     }
 
-    .list-row-right {
-      display: flex;
-      align-items: center;
-      gap: 10px;
+    .tag {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      padding: 1px 7px;
+      border-radius: 6px;
+      font-size: 0.68rem;
+      font-weight: 600;
+    }
+
+    .tag-gmail {
+      background: rgba(59, 130, 246, 0.16);
+      border-color: rgba(59, 130, 246, 0.4);
+      color: #93c5fd;
+    }
+
+    .item-right {
+      text-align: right;
       flex-shrink: 0;
     }
 
-    /* Forms & Modals */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 23, 0.78);
-      backdrop-filter: blur(6px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 60;
-      padding: 16px;
+    .item-amount {
+      font-weight: 700;
+      font-size: 0.95rem;
     }
 
-    .modal-backdrop.open {
-      display: flex;
-    }
-
-    .modal {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      width: 100%;
-      max-width: 440px;
-      padding: 20px;
-      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.65);
-    }
-
+    /* Forms */
     .form-group {
       margin-bottom: 12px;
     }
 
-    .form-group label {
+    label {
       display: block;
       font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
       font-weight: 600;
-      color: var(--text-secondary);
-      margin-bottom: 5px;
     }
 
-    .form-control {
+    input, select, textarea {
       width: 100%;
-      background: var(--bg-secondary);
+      background: var(--bg-elevated);
       border: 1px solid var(--border);
-      color: var(--text-primary);
+      color: var(--text);
       padding: 10px 12px;
-      border-radius: var(--radius-sm);
-      font-size: 0.9rem;
+      border-radius: 10px;
+      font-size: 0.92rem;
       outline: none;
     }
 
-    .form-control:focus {
-      border-color: var(--accent-emerald);
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
     }
 
     .form-row {
@@ -655,1480 +460,1136 @@
       gap: 10px;
     }
 
-    /* Charts Container */
-    .chart-box {
-      position: relative;
-      width: 100%;
-      height: 230px;
+    /* Filter Chips */
+    .chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+    }
+
+    .chip {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* Floating Action Button */
+    .fab {
+      position: fixed;
+      right: 20px;
+      bottom: 84px;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      border: none;
+      font-size: 28px;
+      font-weight: 400;
+      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.45);
+      cursor: pointer;
+      z-index: 45;
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
-    canvas {
-      max-width: 100%;
+    /* Bottom Navigation */
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(17, 24, 39, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 4px 12px;
+      z-index: 50;
     }
 
-    /* Install Banner */
-    .install-banner {
-      display: none;
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      background: linear-gradient(90deg, rgba(16, 185, 129, 0.16), rgba(59, 130, 246, 0.16));
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      border-radius: var(--radius-md);
-      padding: 10px 14px;
-      margin-bottom: 16px;
-      font-size: 0.83rem;
+      gap: 3px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 10px;
     }
 
-    .install-banner.show {
+    .nav-btn.active {
+      color: var(--primary);
+    }
+
+    .nav-btn svg {
+      width: 21px;
+      height: 21px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 60;
+      padding: 12px;
+    }
+
+    .modal-backdrop.open {
       display: flex;
     }
 
-    .filter-bar {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 12px;
-      flex-wrap: wrap;
+    @media (min-width: 640px) {
+      .modal-backdrop { align-items: center; }
     }
 
-    .filter-bar input, .filter-bar select {
-      background: var(--bg-secondary);
+    .modal {
+      background: var(--bg-card);
       border: 1px solid var(--border);
-      color: var(--text-primary);
-      padding: 8px 12px;
-      border-radius: var(--radius-sm);
-      font-size: 0.84rem;
+      border-radius: 20px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: var(--shadow);
     }
 
-    .filter-bar input {
-      flex: 1;
-      min-width: 180px;
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid var(--primary);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      z-index: 80;
+      box-shadow: var(--shadow);
+      display: none;
+      max-width: 90vw;
+      text-align: center;
     }
   </style>
 </head>
 <body>
 
-  <!-- Top Navigation Bar -->
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <div class="brand-logo">M</div>
-        <div class="brand-title">
-          <h1>Monefy</h1>
-          <span id="current-month-label">Noviembre 2026 • Cero Dependencia</span>
-        </div>
-      </div>
-
-      <div class="topbar-controls">
-        <div class="fx-pill" title="Tipo de cambio USD a CRC">
-          <span>$1 = ₡</span>
-          <input type="number" id="fx-rate-input" value="508" min="1" step="1" />
-        </div>
-
-        <div class="currency-toggle" role="group" aria-label="Moneda de visualización">
-          <button type="button" id="btn-crc" class="active" onclick="setDisplayCurrency('CRC')">₡ CRC</button>
-          <button type="button" id="btn-usd" onclick="setDisplayCurrency('USD')">$ USD</button>
-        </div>
-
-        <button type="button" class="btn btn-primary btn-sm" onclick="openTxModal()">+ Movimiento</button>
-      </div>
-    </div>
-
-    <nav class="desktop-nav" aria-label="Navegación principal">
-      <button class="nav-tab active" data-tab="resumen" onclick="switchTab('resumen')">Resumen Ejecutivo</button>
-      <button class="nav-tab" data-tab="tarjetas" onclick="switchTab('tarjetas')">Tarjetas</button>
-      <button class="nav-tab" data-tab="fijos" onclick="switchTab('fijos')">Gastos Fijos</button>
-      <button class="nav-tab" data-tab="ingresos" onclick="switchTab('ingresos')">Ingresos y Movimientos</button>
-      <button class="nav-tab" data-tab="metas" onclick="switchTab('metas')">Metas y Respaldo</button>
-    </nav>
-  </header>
-
-  <main class="container">
-    <!-- PWA Install Prompt Banner -->
-    <div id="install-banner" class="install-banner">
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-logo">₡</div>
       <div>
-        <strong>Instalar Monefy en tu celular:</strong> Úsala como app en pantalla completa y con acceso rápido.
+        <h1>Monefy</h1>
+        <span id="headerSubtitle">BAC • DAVIbank • Drive Sync</span>
       </div>
-      <button type="button" id="btn-install-pwa" class="btn btn-primary btn-sm">Instalar App</button>
+    </div>
+    <div class="header-actions">
+      <button class="fx-pill" id="fxDisplay" onclick="editarTipoCambio()" title="Cambiar tipo de cambio USD/CRC">
+        $1 = ₡510
+      </button>
+      <button class="btn-sync" id="btnSyncTop" onclick="sincronizarTodo()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <polyline points="1 20 1 14 7 14"></polyline>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+        </svg>
+        Sincronizar
+      </button>
+    </div>
+  </div>
+</header>
+
+<div id="toast" class="toast"></div>
+
+<main>
+  <!-- Estado de Conexión -->
+  <div class="sync-banner" id="syncBanner">
+    <div>
+      <span class="sync-dot" id="syncDot"></span>
+      <span id="syncStatusText">Sin conectar a Google Apps Script (configúralo en Ajustes)</span>
+    </div>
+    <button class="btn btn-sm" onclick="cambiarVista('ajustes')">Configurar</button>
+  </div>
+
+  <!-- VISTA 1: RESUMEN / DASHBOARD -->
+  <section id="view-resumen" class="view active">
+    <div class="grid-2">
+      <div class="card">
+        <div class="stat-label">Balance Neto Mes</div>
+        <div class="stat-value text-green" id="statBalanceCRC">₡0</div>
+        <div class="stat-sub" id="statBalanceUSD">≈ $0.00 USD</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Deuda Total Tarjetas</div>
+        <div class="stat-value text-red" id="statDeudaCRC">₡0</div>
+        <div class="stat-sub" id="statDeudaUSD">≈ $0.00 USD</div>
+      </div>
     </div>
 
-    <!-- TAB 1: RESUMEN EJECUTIVO -->
-    <section id="tab-resumen" class="tab-panel active">
-      <div class="kpi-grid">
-        <div class="card kpi-card">
-          <div class="kpi-label">
-            <span>Disponible Cuenta BAC</span>
-            <button class="btn btn-secondary btn-sm" style="padding:2px 8px;font-size:0.7rem;" onclick="editBacBalance()">Editar</button>
-          </div>
-          <div class="kpi-value" id="kpi-bac-balance">₡221,889.93</div>
-          <div class="kpi-sub" id="kpi-bac-sub">Liquidez inmediata en cuenta</div>
-        </div>
-
-        <div class="card kpi-card">
-          <div class="kpi-label">
-            <span>Saldo Proyectado Fin de Mes</span>
-            <span class="badge badge-blue" id="kpi-proj-badge">Proyección</span>
-          </div>
-          <div class="kpi-value" id="kpi-projected">₡0.00</div>
-          <div class="kpi-sub" id="kpi-projected-sub">Tras ingresos, fijos y cortes</div>
-        </div>
-
-        <div class="card kpi-card">
-          <div class="kpi-label">
-            <span>Presupuesto Diario Libre</span>
-            <span class="badge badge-emerald" id="kpi-days-left">1 día</span>
-          </div>
-          <div class="kpi-value" id="kpi-daily">₡0.00</div>
-          <div class="kpi-sub">Sin tocar tu ahorro meta (10%–15%)</div>
-        </div>
-
-        <div class="card kpi-card">
-          <div class="kpi-label">
-            <span>Tasa de Ahorro del Mes</span>
-            <span class="badge badge-amber" id="kpi-savings-badge">Meta 10–15%</span>
-          </div>
-          <div class="kpi-value" id="kpi-savings-rate">0.0%</div>
-          <div class="kpi-sub" id="kpi-savings-sub">₡0 ahorrados este mes</div>
-        </div>
-      </div>
-
-      <!-- Salud de Flujo de Caja & Alertas -->
-      <div class="grid-2">
-        <div class="card">
-          <div class="section-header">
-            <div class="section-title">Salud de Flujo de Caja (Cero Dependencia)</div>
-            <span class="badge badge-emerald" id="coverage-pct-badge">0% cubierto</span>
-          </div>
-          <p style="font-size:0.83rem;color:var(--text-secondary);margin-bottom:8px;">
-            Cobertura de compromisos inmediatos (fijos pendientes + cortes de tarjetas) con tu efectivo actual en BAC:
-          </p>
-          <div class="progress-wrap">
-            <div class="progress-fill" id="coverage-bar" style="width: 50%; background: linear-gradient(90deg, #10b981, #3b82f6);"></div>
-          </div>
-          <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--text-secondary);margin-bottom:12px;">
-            <span id="coverage-cash-label">Efectivo: ₡0</span>
-            <span id="coverage-debt-label">Compromisos: ₡0</span>
-          </div>
-          <div id="usd-needed-alert" class="alert-item" style="border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.08);">
-            <div>
-              <div style="font-weight:700;font-size:0.84rem;color:#fbbf24;">Compra de Dólares Sugerida</div>
-              <div style="font-size:0.78rem;color:var(--text-secondary);" id="usd-needed-text">Calculando saldo en USD de tarjetas...</div>
-            </div>
-            <span class="badge badge-amber" id="usd-needed-badge">$0.00</span>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="section-header">
-            <div class="section-title">Alertas de Pagos Próximos</div>
-            <span class="badge badge-rose" id="upcoming-count">0 pendientes</span>
-          </div>
-          <div id="upcoming-alerts-list"></div>
-        </div>
-      </div>
-
-      <!-- Gráficos Interactivos Offline -->
-      <div class="grid-2">
-        <div class="card">
-          <div class="section-header">
-            <div class="section-title">Distribución de Egresos por Categoría</div>
-          </div>
-          <div class="chart-box">
-            <canvas id="categoryChart" width="420" height="220"></canvas>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="section-header">
-            <div class="section-title">Balance Mensual: Ingresos vs. Egresos</div>
-          </div>
-          <div class="chart-box">
-            <canvas id="cashflowChart" width="420" height="220"></canvas>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 2: TARJETAS -->
-    <section id="tab-tarjetas" class="tab-panel">
-      <div class="section-header">
-        <div class="section-title">Mis Tarjetas de Crédito</div>
-        <button class="btn btn-primary btn-sm" onclick="openCardModal()">+ Agregar Tarjeta</button>
-      </div>
-
-      <div class="cc-grid" id="cards-container"></div>
-
+    <div class="grid-3">
       <div class="card">
-        <div class="section-header">
-          <div class="section-title">Recomendación Inteligente: ¿Qué tarjeta uso hoy?</div>
-          <span class="badge badge-blue">Optimización de Ciclo</span>
-        </div>
-        <p id="best-card-advice" style="font-size:0.88rem;color:var(--text-secondary);"></p>
+        <div class="stat-label">Ingresos del Mes</div>
+        <div class="stat-value text-green" id="statIngresos">₡0</div>
       </div>
-    </section>
-
-    <!-- TAB 3: GASTOS FIJOS -->
-    <section id="tab-fijos" class="tab-panel">
       <div class="card">
-        <div class="section-header">
-          <div>
-            <div class="section-title">Compromisos Mensuales Fijos</div>
-            <span style="font-size:0.78rem;color:var(--text-secondary);" id="fixed-summary-sub">Total mensual: ₡0</span>
-          </div>
-          <button class="btn btn-primary btn-sm" onclick="openFixedModal()">+ Gasto Fijo</button>
-        </div>
-        <div id="fixed-expenses-list"></div>
+        <div class="stat-label">Gastos del Mes</div>
+        <div class="stat-value text-red" id="statGastos">₡0</div>
       </div>
-    </section>
-
-    <!-- TAB 4: INGRESOS Y MOVIMIENTOS -->
-    <section id="tab-ingresos" class="tab-panel">
-      <div class="grid-2">
-        <div class="card">
-          <div class="section-header">
-            <div class="section-title">Ingresos Fijos (Salario y Aguinaldo)</div>
-            <button class="btn btn-secondary btn-sm" onclick="openIncomeModal('fixed')">+ Fijo</button>
-          </div>
-          <div id="fixed-income-list"></div>
-        </div>
-
-        <div class="card">
-          <div class="section-header">
-            <div class="section-title">Ingresos Variables (Entrenamiento Personal)</div>
-            <button class="btn btn-primary btn-sm" onclick="openIncomeModal('variable')">+ Ingreso Variable</button>
-          </div>
-          <div id="variable-income-list"></div>
-        </div>
-      </div>
-
       <div class="card">
-        <div class="section-header">
-          <div class="section-title">Historial de Movimientos</div>
-          <button class="btn btn-primary btn-sm" onclick="openTxModal()">+ Nuevo Movimiento</button>
-        </div>
-        <div class="filter-bar">
-          <input type="text" id="tx-search" placeholder="Buscar por descripción o categoría..." oninput="renderTransactions()" />
-          <select id="tx-type-filter" onchange="renderTransactions()">
-            <option value="ALL">Todos los tipos</option>
-            <option value="EXPENSE">Gastos / Consumos</option>
-            <option value="INCOME">Ingresos</option>
-            <option value="CARD_PAYMENT">Abonos a Tarjeta</option>
-          </select>
-        </div>
-        <div id="transactions-list"></div>
+        <div class="stat-label">Fijos Pendientes</div>
+        <div class="stat-value text-amber" id="statFijosPendientes">₡0</div>
       </div>
-    </section>
+    </div>
 
-    <!-- TAB 5: METAS Y RESPALDO -->
-    <section id="tab-metas" class="tab-panel">
-      <div class="card" style="margin-bottom:16px;">
-        <div class="section-header">
-          <div>
-            <div class="section-title">Regla de Ahorro Mensual (10% – 15% del Salario)</div>
-            <span style="font-size:0.78rem;color:var(--text-secondary);" id="salary-rule-sub">Calculando objetivo según salario base...</span>
-          </div>
-          <span class="badge badge-emerald" id="salary-rule-status">En progreso</span>
-        </div>
-        <div class="progress-wrap">
-          <div class="progress-fill" id="salary-rule-bar" style="width:0%;background:var(--accent-emerald);"></div>
-        </div>
+    <div class="section-header">
+      <h2 class="section-title">Tarjetas Activas</h2>
+      <button class="btn btn-sm" onclick="cambiarVista('tarjetas')">Ver todas</button>
+    </div>
+    <div id="resumenTarjetas"></div>
+
+    <div class="section-header">
+      <h2 class="section-title">Últimos Movimientos</h2>
+      <button class="btn btn-sm" onclick="cambiarVista('movimientos')">Historial</button>
+    </div>
+    <div class="card" id="resumenMovimientos"></div>
+  </section>
+
+  <!-- VISTA 2: MOVIMIENTOS -->
+  <section id="view-movimientos" class="view">
+    <div class="section-header">
+      <h2 class="section-title">Movimientos y Correos</h2>
+      <button class="btn btn-primary btn-sm" onclick="abrirModalMovimiento()">+ Nuevo</button>
+    </div>
+
+    <div class="chips" id="filtrosMovimientos">
+      <button class="chip active" data-filter="TODOS" onclick="setFiltroMov('TODOS', this)">Todos</button>
+      <button class="chip" data-filter="GMAIL" onclick="setFiltroMov('GMAIL', this)">Gmail Auto</button>
+      <button class="chip" data-filter="BAC" onclick="setFiltroMov('BAC', this)">BAC</button>
+      <button class="chip" data-filter="DAVIbank" onclick="setFiltroMov('DAVIbank', this)">DAVIbank</button>
+      <button class="chip" data-filter="GASTO" onclick="setFiltroMov('GASTO', this)">Gastos</button>
+      <button class="chip" data-filter="INGRESO" onclick="setFiltroMov('INGRESO', this)">Ingresos</button>
+    </div>
+
+    <div class="card" id="listaMovimientos"></div>
+  </section>
+
+  <!-- VISTA 3: TARJETAS -->
+  <section id="view-tarjetas" class="view">
+    <div class="section-header">
+      <h2 class="section-title">Tarjetas BAC y DAVIbank</h2>
+      <button class="btn btn-primary btn-sm" onclick="abrirModalTarjeta()">+ Tarjeta</button>
+    </div>
+    <div id="listaTarjetas"></div>
+  </section>
+
+  <!-- VISTA 4: GASTOS FIJOS Y METAS -->
+  <section id="view-plan" class="view">
+    <div class="section-header">
+      <h2 class="section-title">Gastos Fijos Mensuales</h2>
+      <button class="btn btn-primary btn-sm" onclick="abrirModalFijo()">+ Gasto Fijo</button>
+    </div>
+    <div class="card" id="listaFijos"></div>
+
+    <div class="section-header">
+      <h2 class="section-title">Metas de Ahorro</h2>
+      <button class="btn btn-accent btn-sm" onclick="abrirModalMeta()">+ Meta</button>
+    </div>
+    <div id="listaMetas"></div>
+  </section>
+
+  <!-- VISTA 5: AJUSTES, APPS SCRIPT Y RESPALDO DRIVE -->
+  <section id="view-ajustes" class="view">
+    <div class="card">
+      <h2 class="section-title" style="margin-bottom:6px;">Conexión Google Apps Script (Gmail + Drive)</h2>
+      <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:14px;">
+        Estos datos se guardan únicamente en este navegador (no se suben a GitHub). Permiten leer automáticamente tus alertas de <strong>BAC</strong> y <strong>DAVIbank</strong> y respaldar <code>Respaldo_Monefy.json</code> en Google Drive.
+      </p>
+
+      <div class="form-group">
+        <label for="cfgScriptUrl">URL de Aplicación Web (termina en /exec)</label>
+        <input type="url" id="cfgScriptUrl" placeholder="https://script.google.com/macros/s/.../exec" />
       </div>
 
-      <div class="card" style="margin-bottom:16px;">
-        <div class="section-header">
-          <div class="section-title">Mis Metas de Ahorro</div>
-          <button class="btn btn-primary btn-sm" onclick="openGoalModal()">+ Nueva Meta</button>
-        </div>
-        <div id="goals-list"></div>
+      <div class="form-group">
+        <label for="cfgSecretKey">Clave Secreta (CLAVE_SECRETA)</label>
+        <input type="password" id="cfgSecretKey" placeholder="Tu contraseña privada del script" />
       </div>
 
-      <div class="card">
-        <div class="section-header">
-          <div class="section-title">Respaldo y Sincronización Local</div>
-          <span class="badge badge-blue">Guardado Automático Activo</span>
-        </div>
-        <p style="font-size:0.83rem;color:var(--text-secondary);margin-bottom:14px;">
-          Todos tus datos se guardan automáticamente en la memoria segura de este navegador/app. Cuando actualices la versión en GitHub Pages, tus registros se mantienen intactos. Exporta un archivo JSON periódicamente como respaldo adicional.
-        </p>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;">
-          <button class="btn btn-primary" onclick="exportBackup()">Exportar Respaldo JSON</button>
-          <label class="btn btn-secondary" style="cursor:pointer;">
-            Importar Respaldo JSON
-            <input type="file" accept=".json" style="display:none;" onchange="importBackup(event)" />
-          </label>
-          <button class="btn btn-danger" onclick="resetDefaultData()">Restablecer Datos Base</button>
-        </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
+        <button class="btn btn-primary" onclick="guardarConfigNube()">Guardar y Sincronizar</button>
+        <button class="btn btn-accent" onclick="subirRespaldoDrive()">Forzar Respaldo en Drive</button>
       </div>
-    </section>
-  </main>
+    </div>
 
-  <!-- Mobile Bottom Navigation -->
-  <nav class="mobile-nav" aria-label="Menú móvil">
-    <button class="active" data-tab="resumen" onclick="switchTab('resumen')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-      <span>Resumen</span>
-    </button>
-    <button data-tab="tarjetas" onclick="switchTab('tarjetas')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2.5"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-      <span>Tarjetas</span>
-    </button>
-    <button data-tab="fijos" onclick="switchTab('fijos')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-      <span>Fijos</span>
-    </button>
-    <button data-tab="ingresos" onclick="switchTab('ingresos')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-      <span>Flujo</span>
-    </button>
-    <button data-tab="metas" onclick="switchTab('metas')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>
-      <span>Metas</span>
-    </button>
-  </nav>
+    <div class="card">
+      <h2 class="section-title" style="margin-bottom:6px;">Tipo de Cambio y Respaldo Local (JSON)</h2>
+      <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:14px;">
+        Exporta o importa una copia local para mover tus datos manualmente entre dispositivos cuando quieras.
+      </p>
 
-  <!-- MODAL: MOVIMIENTO / CONSUMO / ABONO -->
-  <div id="tx-modal" class="modal-backdrop">
-    <div class="modal">
-      <div class="section-header">
-        <div class="section-title" id="tx-modal-title">Registrar Movimiento</div>
-        <button class="btn btn-secondary btn-sm" onclick="closeModal('tx-modal')">✕</button>
+      <div class="form-group">
+        <label for="cfgTipoCambio">Tipo de Cambio (₡ por $1 USD)</label>
+        <input type="number" id="cfgTipoCambio" step="0.01" min="1" value="510" onchange="actualizarTipoCambioInput(this.value)" />
       </div>
-      <form id="tx-form" onsubmit="saveTransaction(event)">
+
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
+        <button class="btn" onclick="exportarJSON()">Descargar Respaldo .JSON</button>
+        <button class="btn" onclick="document.getElementById('fileImport').click()">Importar Respaldo .JSON</button>
+        <input type="file" id="fileImport" accept=".json,application/json" style="display:none" onchange="importarJSON(event)" />
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title" style="margin-bottom:6px;">Zona de Reinicio</h2>
+      <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;">
+        Borra únicamente los datos almacenados localmente en este dispositivo.
+      </p>
+      <button class="btn btn-danger btn-sm" onclick="reiniciarDatosLocales()">Borrar datos de este navegador</button>
+    </div>
+  </section>
+</main>
+
+<!-- Botón Flotante -->
+<button class="fab" onclick="abrirModalMovimiento()" title="Agregar movimiento">+</button>
+
+<!-- Navegación Inferior -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-view="resumen" onclick="cambiarVista('resumen')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+    Resumen
+  </button>
+  <button class="nav-btn" data-view="movimientos" onclick="cambiarVista('movimientos')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+    Movimientos
+  </button>
+  <button class="nav-btn" data-view="tarjetas" onclick="cambiarVista('tarjetas')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+    Tarjetas
+  </button>
+  <button class="nav-btn" data-view="plan" onclick="cambiarVista('plan')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+    Fijos y Metas
+  </button>
+  <button class="nav-btn" data-view="ajustes" onclick="cambiarVista('ajustes')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    Ajustes
+  </button>
+</nav>
+
+<!-- MODAL: NUEVO MOVIMIENTO -->
+<div class="modal-backdrop" id="modalMovimiento">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Registrar Movimiento</h3>
+      <button class="btn btn-sm" onclick="cerrarModal('modalMovimiento')">✕</button>
+    </div>
+    <form onsubmit="guardarMovimiento(event)">
+      <div class="form-row">
         <div class="form-group">
-          <label>Tipo de movimiento</label>
-          <select id="tx-type" class="form-control" onchange="toggleTxAccountOptions()">
-            <option value="EXPENSE">Gasto / Compra</option>
-            <option value="INCOME">Ingreso</option>
-            <option value="CARD_PAYMENT">Abono / Pago a Tarjeta</option>
+          <label>Tipo</label>
+          <select id="movTipo">
+            <option value="GASTO">Gasto (-)</option>
+            <option value="INGRESO">Ingreso (+)</option>
           </select>
         </div>
         <div class="form-group">
-          <label>Descripción</label>
-          <input type="text" id="tx-desc" class="form-control" placeholder="Ej. Supermercado, Sesión cliente, Abono Visa" required />
+          <label>Moneda</label>
+          <select id="movMoneda">
+            <option value="CRC">Colones (₡)</option>
+            <option value="USD">Dólares ($)</option>
+          </select>
         </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>Monto</label>
-            <input type="number" id="tx-amount" class="form-control" step="0.01" min="0.01" required />
-          </div>
-          <div class="form-group">
-            <label>Moneda</label>
-            <select id="tx-currency" class="form-control">
-              <option value="CRC">₡ Colones (CRC)</option>
-              <option value="USD">$ Dólares (USD)</option>
-            </select>
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>Cuenta / Tarjeta</label>
-            <select id="tx-account" class="form-control"></select>
-          </div>
-          <div class="form-group">
-            <label>Categoría</label>
-            <select id="tx-category" class="form-control">
-              <option value="Alimentación">Alimentación</option>
-              <option value="Transporte / Carro">Transporte / Carro</option>
-              <option value="Servicios / Hogar">Servicios / Hogar</option>
-              <option value="Mascotas (Baggy)">Mascotas (Baggy)</option>
-              <option value="Salud / Deporte">Salud / Deporte</option>
-              <option value="Entretenimiento">Entretenimiento</option>
-              <option value="Pago Tarjeta">Pago Tarjeta</option>
-              <option value="Ingreso Entrenamiento">Ingreso Entrenamiento</option>
-              <option value="Salario / Otros">Salario / Otros</option>
-            </select>
-          </div>
-        </div>
-        <div class="form-group">
-          <label>Fecha</label>
-          <input type="date" id="tx-date" class="form-control" required />
-        </div>
-        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
-          <button type="button" class="btn btn-secondary" onclick="closeModal('tx-modal')">Cancelar</button>
-          <button type="submit" class="btn btn-primary">Guardar</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- MODAL: GASTO FIJO -->
-  <div id="fixed-modal" class="modal-backdrop">
-    <div class="modal">
-      <div class="section-header">
-        <div class="section-title">Agregar Gasto Fijo</div>
-        <button class="btn btn-secondary btn-sm" onclick="closeModal('fixed-modal')">✕</button>
       </div>
-      <form onsubmit="saveFixedExpense(event)">
-        <div class="form-group">
-          <label>Concepto</label>
-          <input type="text" id="fx-name" class="form-control" placeholder="Ej. Gimnasio, Internet, Seguro" required />
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>Monto Mensual</label>
-            <input type="number" id="fx-amount" class="form-control" step="0.01" min="0.01" required />
-          </div>
-          <div class="form-group">
-            <label>Moneda</label>
-            <select id="fx-currency" class="form-control">
-              <option value="CRC">₡ CRC</option>
-              <option value="USD">$ USD</option>
-            </select>
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>Día de pago (1–31)</label>
-            <input type="number" id="fx-day" class="form-control" min="1" max="31" value="15" required />
-          </div>
-          <div class="form-group">
-            <label>Categoría</label>
-            <input type="text" id="fx-cat" class="form-control" value="Servicios / Hogar" required />
-          </div>
-        </div>
-        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
-          <button type="button" class="btn btn-secondary" onclick="closeModal('fixed-modal')">Cancelar</button>
-          <button type="submit" class="btn btn-primary">Agregar</button>
-        </div>
-      </form>
-    </div>
-  </div>
 
-  <!-- MODAL: META DE AHORRO -->
-  <div id="goal-modal" class="modal-backdrop">
-    <div class="modal">
-      <div class="section-header">
-        <div class="section-title">Nueva Meta de Ahorro</div>
-        <button class="btn btn-secondary btn-sm" onclick="closeModal('goal-modal')">✕</button>
+      <div class="form-group">
+        <label>Monto</label>
+        <input type="number" id="movMonto" step="0.01" min="0.01" required placeholder="0.00" />
       </div>
-      <form onsubmit="saveGoal(event)">
-        <div class="form-group">
-          <label>Nombre de la Meta</label>
-          <input type="text" id="goal-name" class="form-control" placeholder="Ej. Fondo Emergencia, Viaje, Hapi" required />
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>Monto Objetivo (₡)</label>
-            <input type="number" id="goal-target" class="form-control" step="100" min="100" required />
-          </div>
-          <div class="form-group">
-            <label>Ahorro Actual (₡)</label>
-            <input type="number" id="goal-current" class="form-control" step="100" min="0" value="0" required />
-          </div>
-        </div>
-        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
-          <button type="button" class="btn btn-secondary" onclick="closeModal('goal-modal')">Cancelar</button>
-          <button type="submit" class="btn btn-primary">Crear Meta</button>
-        </div>
-      </form>
-    </div>
-  </div>
 
-  <!-- MODAL: NUEVA TARJETA -->
-  <div id="card-modal" class="modal-backdrop">
-    <div class="modal">
-      <div class="section-header">
-        <div class="section-title">Agregar Tarjeta</div>
-        <button class="btn btn-secondary btn-sm" onclick="closeModal('card-modal')">✕</button>
+      <div class="form-group">
+        <label>Comercio o Descripción</label>
+        <input type="text" id="movComercio" required placeholder="Ej. Supermercado, Gasolina, Cliente..." />
       </div>
-      <form onsubmit="saveCard(event)">
+
+      <div class="form-row">
         <div class="form-group">
-          <label>Banco y Nombre</label>
-          <input type="text" id="cc-new-name" class="form-control" placeholder="Ej. BAC Cashback 1234" required />
+          <label>Categoría</label>
+          <select id="movCategoria">
+            <option value="Alimentación">Alimentación</option>
+            <option value="Transporte">Transporte</option>
+            <option value="Servicios">Servicios</option>
+            <option value="Salud y Deporte">Salud y Deporte</option>
+            <option value="Entretenimiento">Entretenimiento</option>
+            <option value="Compras">Compras</option>
+            <option value="Ingresos / Honorarios">Ingresos / Honorarios</option>
+            <option value="Otros">Otros</option>
+          </select>
         </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>Saldo CRC (₡)</label>
-            <input type="number" id="cc-new-crc" class="form-control" step="0.01" value="0" required />
-          </div>
-          <div class="form-group">
-            <label>Saldo USD ($)</label>
-            <input type="number" id="cc-new-usd" class="form-control" step="0.01" value="0" required />
-          </div>
+        <div class="form-group">
+          <label>Cuenta / Tarjeta</label>
+          <select id="movTarjetaId"></select>
         </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>Día de Corte</label>
-            <input type="number" id="cc-new-cut" class="form-control" min="1" max="31" value="15" required />
-          </div>
-          <div class="form-group">
-            <label>Día Límite de Pago</label>
-            <input type="number" id="cc-new-due" class="form-control" min="1" max="31" value="28" required />
-          </div>
-        </div>
-        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
-          <button type="button" class="btn btn-secondary" onclick="closeModal('card-modal')">Cancelar</button>
-          <button type="submit" class="btn btn-primary">Guardar Tarjeta</button>
-        </div>
-      </form>
-    </div>
+      </div>
+
+      <div class="form-group">
+        <label>Fecha</label>
+        <input type="date" id="movFecha" required />
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%; margin-top:6px;">Guardar Movimiento</button>
+    </form>
   </div>
+</div>
 
-  <script>
-    // =========================================================
-    // 1. PWA DYNAMIC ICON & MANIFEST GENERATOR (SINGLE-FILE)
-    // =========================================================
-    (function setupPWA() {
-      try {
-        const canvas = document.createElement('canvas');
-        canvas.width = 512;
-        canvas.height = 512;
-        const ctx = canvas.getContext('2d');
+<!-- MODAL: NUEVA TARJETA -->
+<div class="modal-backdrop" id="modalTarjeta">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Agregar Tarjeta</h3>
+      <button class="btn btn-sm" onclick="cerrarModal('modalTarjeta')">✕</button>
+    </div>
+    <form onsubmit="guardarTarjeta(event)">
+      <div class="form-group">
+        <label>Banco</label>
+        <select id="tarBanco">
+          <option value="BAC">BAC Credomatic</option>
+          <option value="DAVIbank">DAVIbank</option>
+          <option value="Otro">Otro Banco</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Alias de la Tarjeta (sin números completos)</label>
+        <input type="text" id="tarNombre" required placeholder="Ej. BAC Cashback / DAVIbank Visa" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Moneda Principal</label>
+          <select id="tarMoneda">
+            <option value="CRC">Colones (₡)</option>
+            <option value="USD">Dólares ($)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Límite de Crédito</label>
+          <input type="number" id="tarLimite" step="0.01" min="0" required placeholder="1000000" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Saldo Usado Actual</label>
+          <input type="number" id="tarSaldo" step="0.01" min="0" value="0" />
+        </div>
+        <div class="form-group">
+          <label>Día de Corte</label>
+          <input type="number" id="tarCorte" min="1" max="31" value="15" />
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Guardar Tarjeta</button>
+    </form>
+  </div>
+</div>
 
-        // Rounded rect background
-        ctx.fillStyle = '#0b1120';
-        ctx.beginPath();
-        ctx.roundRect(0, 0, 512, 512, 112);
-        ctx.fill();
+<!-- MODAL: GASTO FIJO -->
+<div class="modal-backdrop" id="modalFijo">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Nuevo Gasto Fijo</h3>
+      <button class="btn btn-sm" onclick="cerrarModal('modalFijo')">✕</button>
+    </div>
+    <form onsubmit="guardarFijo(event)">
+      <div class="form-group">
+        <label>Concepto</label>
+        <input type="text" id="fijoNombre" required placeholder="Ej. Fibra Óptica, Electricidad, Gimnasio..." />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Monto</label>
+          <input type="number" id="fijoMonto" step="0.01" min="0.01" required />
+        </div>
+        <div class="form-group">
+          <label>Moneda</label>
+          <select id="fijoMoneda">
+            <option value="CRC">Colones (₡)</option>
+            <option value="USD">Dólares ($)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Día de vencimiento al mes</label>
+        <input type="number" id="fijoDia" min="1" max="31" value="1" required />
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Guardar Gasto Fijo</button>
+    </form>
+  </div>
+</div>
 
-        const grad = ctx.createLinearGradient(0, 0, 512, 512);
-        grad.addColorStop(0, '#10b981');
-        grad.addColorStop(1, '#3b82f6');
+<!-- MODAL: META DE AHORRO -->
+<div class="modal-backdrop" id="modalMeta">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Nueva Meta de Ahorro</h3>
+      <button class="btn btn-sm" onclick="cerrarModal('modalMeta')">✕</button>
+    </div>
+    <form onsubmit="guardarMeta(event)">
+      <div class="form-group">
+        <label>Nombre de la Meta</label>
+        <input type="text" id="metaNombre" required placeholder="Ej. Fondo de Emergencia, Marchamo, Viaje..." />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Monto Objetivo</label>
+          <input type="number" id="metaObjetivo" step="0.01" min="1" required />
+        </div>
+        <div class="form-group">
+          <label>Moneda</label>
+          <select id="metaMoneda">
+            <option value="CRC">Colones (₡)</option>
+            <option value="USD">Dólares ($)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Ahorrado Inicial</label>
+        <input type="number" id="metaActual" step="0.01" min="0" value="0" />
+      </div>
+      <button type="submit" class="btn btn-accent" style="width:100%;">Crear Meta</button>
+    </form>
+  </div>
+</div>
 
-        ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
-        ctx.beginPath();
-        ctx.arc(256, 256, 185, 0, Math.PI * 2);
-        ctx.fill();
+<script>
+  const STORAGE_KEY = "monefy_cr_state_v1";
+  const CONFIG_KEY = "monefy_cr_cloud_cfg_v1";
 
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = 44;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.beginPath();
-        ctx.moveTo(148, 344);
-        ctx.lineTo(148, 176);
-        ctx.lineTo(256, 280);
-        ctx.lineTo(364, 176);
-        ctx.lineTo(364, 344);
-        ctx.stroke();
+  const estadoInicial = {
+    tipoCambio: 510,
+    ultimaSincronizacion: null,
+    tarjetas: [
+      { id: "cc-bac-default", banco: "BAC", nombre: "Tarjeta BAC Credomatic", moneda: "CRC", limite: 1000000, saldo: 0, corte: 15 },
+      { id: "cc-davi-default", banco: "DAVIbank", nombre: "Tarjeta DAVIbank", moneda: "CRC", limite: 1000000, saldo: 0, corte: 20 }
+    ],
+    movimientos: [],
+    fijos: [],
+    metas: []
+  };
 
-        const pngDataUrl = canvas.toDataURL('image/png');
-        const appleLink = document.getElementById('apple-icon-link');
-        if (appleLink) appleLink.href = pngDataUrl;
+  let estado = cargarEstado();
+  let configNube = cargarConfigNube();
+  let filtroMovActual = "TODOS";
 
-        const manifestObj = {
-          name: 'Monefy — Finanzas Personales',
-          short_name: 'Monefy',
-          description: 'Control de tarjetas, gastos fijos, flujo de caja y metas de ahorro',
-          start_url: window.location.href,
-          scope: window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1),
-          display: 'standalone',
-          orientation: 'portrait',
-          background_color: '#0b1120',
-          theme_color: '#0b1120',
-          icons: [
-            { src: pngDataUrl, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-            { src: pngDataUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-          ]
-        };
+  function cargarEstado() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return structuredClone(estadoInicial);
+      const parsed = JSON.parse(raw);
+      return { ...structuredClone(estadoInicial), ...parsed };
+    } catch (e) {
+      return structuredClone(estadoInicial);
+    }
+  }
 
-        const manifestUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
-        const manifestLink = document.getElementById('manifest-link');
-        if (manifestLink) manifestLink.href = manifestUrl;
-      } catch (e) {
-        console.warn('PWA manifest setup fallback:', e);
-      }
-    })();
+  function guardarEstadoLocal() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
+    renderizarTodo();
+  }
 
-    let deferredPrompt = null;
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      const banner = document.getElementById('install-banner');
-      if (banner) banner.classList.add('show');
+  function cargarConfigNube() {
+    try {
+      return JSON.parse(localStorage.getItem(CONFIG_KEY)) || { scriptUrl: "", secretKey: "" };
+    } catch (e) {
+      return { scriptUrl: "", secretKey: "" };
+    }
+  }
+
+  function guardarConfigNube() {
+    const scriptUrl = document.getElementById("cfgScriptUrl").value.trim();
+    const secretKey = document.getElementById("cfgSecretKey").value.trim();
+    if (!scriptUrl || !secretKey) {
+      mostrarToast("Ingresa la URL del script y tu clave secreta.");
+      return;
+    }
+    configNube = { scriptUrl, secretKey };
+    localStorage.setItem(CONFIG_KEY, JSON.stringify(configNube));
+    mostrarToast("Configuración guardada. Sincronizando...");
+    sincronizarTodo();
+  }
+
+  function mostrarToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => { t.style.display = "none"; }, 3400);
+  }
+
+  function formatearMoneda(monto, moneda = "CRC") {
+    const val = Number(monto) || 0;
+    if (moneda === "USD") {
+      return "$" + val.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    return "₡" + Math.round(val).toLocaleString("es-CR");
+  }
+
+  function aColones(monto, moneda) {
+    const val = Number(monto) || 0;
+    return moneda === "USD" ? val * (estado.tipoCambio || 510) : val;
+  }
+
+  function cambiarVista(vista) {
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.getElementById("view-" + vista).classList.add("active");
+    document.querySelectorAll(".nav-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.view === vista);
     });
+  }
 
-    document.getElementById('btn-install-pwa').addEventListener('click', async () => {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      deferredPrompt = null;
-      document.getElementById('install-banner').classList.remove('show');
-    });
+  function abrirModalMovimiento() {
+    const sel = document.getElementById("movTarjetaId");
+    sel.innerHTML = `<option value="">Efectivo / Cuenta Débito</option>` +
+      estado.tarjetas.map(t => `<option value="${t.id}">${t.banco} — ${t.nombre}</option>`).join("");
+    document.getElementById("movFecha").value = new Date().toISOString().slice(0, 10);
+    document.getElementById("modalMovimiento").classList.add("open");
+  }
 
-    // =========================================================
-    // 2. DATA MODEL & PERSISTENCE (LOCALSTORAGE)
-    // =========================================================
-    const STORAGE_KEY = 'monefy_personal_finance_v1';
+  function abrirModalTarjeta() { document.getElementById("modalTarjeta").classList.add("open"); }
+  function abrirModalFijo() { document.getElementById("modalFijo").classList.add("open"); }
+  function abrirModalMeta() { document.getElementById("modalMeta").classList.add("open"); }
+  function cerrarModal(id) { document.getElementById(id).classList.remove("open"); }
 
-    const DEFAULT_STATE = {
-      displayCurrency: 'CRC',
-      fxRate: 508,
-      bacBalance: 221889.93,
-      cards: [
-        {
-          id: 'davi-visa-6461',
-          bank: 'Davi Bank',
-          name: 'Visa 6461',
-          style: 'cc-davi-visa',
-          closedCRC: 84500,
-          openCRC: 32400,
-          closedUSD: 68.50,
-          openUSD: 24.00,
-          cutDay: 14,
-          dueDay: 28
-        },
-        {
-          id: 'davi-mc-5481',
-          bank: 'Davi Bank',
-          name: 'Mastercard 5481',
-          style: 'cc-davi-mc',
-          closedCRC: 46200,
-          openCRC: 18900,
-          closedUSD: 35.00,
-          openUSD: 12.50,
-          cutDay: 20,
-          dueDay: 5
-        },
-        {
-          id: 'bac-amex-9842',
-          bank: 'BAC Credomatic',
-          name: 'AMEX 9842',
-          style: 'cc-bac-amex',
-          closedCRC: 95800,
-          openCRC: 41200,
-          closedUSD: 82.00,
-          openUSD: 19.99,
-          cutDay: 24,
-          dueDay: 9
-        }
-      ],
-      fixedExpenses: [
-        { id: 'fx-1', name: 'Alquiler Apartamento', amount: 345000, currency: 'CRC', day: 18, category: 'Vivienda', paid: true },
-        { id: 'fx-2', name: 'Cuota / Mantenimiento Carro (CX-30)', amount: 145000, currency: 'CRC', day: 25, category: 'Transporte / Carro', paid: false },
-        { id: 'fx-3', name: 'Cuota Mantenimiento Condominio', amount: 42000, currency: 'CRC', day: 15, category: 'Vivienda', paid: true },
-        { id: 'fx-4', name: 'Baggy (Alimento y Cuidados)', amount: 38000, currency: 'CRC', day: 10, category: 'Mascotas (Baggy)', paid: true },
-        { id: 'fx-5', name: 'Electricidad (Luz)', amount: 24500, currency: 'CRC', day: 22, category: 'Servicios / Hogar', paid: false },
-        { id: 'fx-6', name: 'Agua', amount: 11200, currency: 'CRC', day: 22, category: 'Servicios / Hogar', paid: false },
-        { id: 'fx-7', name: 'Internet Fibra Metrocom', amount: 30517.79, currency: 'CRC', day: 27, category: 'Servicios / Hogar', paid: false },
-        { id: 'fx-8', name: 'Plan Móvil kölbi', amount: 15227.49, currency: 'CRC', day: 26, category: 'Servicios / Hogar', paid: false },
-        { id: 'fx-9', name: 'Spotify', amount: 6.49, currency: 'USD', day: 12, category: 'Entretenimiento', paid: true },
-        { id: 'fx-10', name: 'Google One / AI Plus', amount: 19.99, currency: 'USD', day: 19, category: 'Servicios / Hogar', paid: true }
-      ],
-      incomes: [
-        { id: 'inc-1', name: 'Salario Quincena 1', amount: 525000, currency: 'CRC', type: 'fixed', received: true, date: '2026-11-15' },
-        { id: 'inc-2', name: 'Salario Quincena 2', amount: 525000, currency: 'CRC', type: 'fixed', received: false, date: '2026-11-30' },
-        { id: 'inc-3', name: 'Aguinaldo (Proyección Diciembre)', amount: 1050000, currency: 'CRC', type: 'fixed', received: false, date: '2026-12-15' },
-        { id: 'inc-4', name: 'Sesiones Personal Trainer — Matías', amount: 90000, currency: 'CRC', type: 'variable', received: true, date: '2026-11-24' },
-        { id: 'inc-5', name: 'Programación & Asesorías Fitness', amount: 55000, currency: 'CRC', type: 'variable', received: true, date: '2026-11-28' }
-      ],
-      goals: [
-        { id: 'g-1', name: 'Fondo Cero Dependencia (Colchón Liquidez)', target: 1500000, current: 680000 },
-        { id: 'g-2', name: 'Ahorro Mensual (Meta 10%–15% Salario)', target: 157500, current: 115000 },
-        { id: 'g-3', name: 'Portafolio Inversiones Hapi', target: 1000000, current: 420000 }
-      ],
-      transactions: [
-        { id: 't-1', type: 'INCOME', desc: 'Sesiones Personal Trainer — Matías', amount: 90000, currency: 'CRC', account: 'BAC Cuenta', category: 'Ingreso Entrenamiento', date: '2026-11-24' },
-        { id: 't-2', type: 'EXPENSE', desc: 'Supermercado Semanal', amount: 41200, currency: 'CRC', account: 'BAC AMEX 9842', category: 'Alimentación', date: '2026-11-26' },
-        { id: 't-3', type: 'EXPENSE', desc: 'Gasolina Mazda CX-30', amount: 26500, currency: 'CRC', account: 'Davi Visa 6461', category: 'Transporte / Carro', date: '2026-11-27' },
-        { id: 't-4', type: 'INCOME', desc: 'Asesorías Fitness Noviembre', amount: 55000, currency: 'CRC', account: 'BAC Cuenta', category: 'Ingreso Entrenamiento', date: '2026-11-28' },
-        { id: 't-5', type: 'EXPENSE', desc: 'Cena Fin de Semana', amount: 18900, currency: 'CRC', account: 'Davi Mastercard 5481', category: 'Alimentación', date: '2026-11-29' }
-      ]
+  function guardarMovimiento(e) {
+    e.preventDefault();
+    const tipo = document.getElementById("movTipo").value;
+    const moneda = document.getElementById("movMoneda").value;
+    const monto = parseFloat(document.getElementById("movMonto").value);
+    const comercio = document.getElementById("movComercio").value.trim();
+    const categoria = document.getElementById("movCategoria").value;
+    const tarjetaId = document.getElementById("movTarjetaId").value;
+    const fecha = document.getElementById("movFecha").value;
+
+    const tarjeta = estado.tarjetas.find(t => t.id === tarjetaId);
+    const nuevo = {
+      id: "manual-" + Date.now(),
+      fecha,
+      comercio,
+      monto,
+      moneda,
+      tipo,
+      categoria,
+      tarjetaId,
+      banco: tarjeta ? tarjeta.banco : "Efectivo",
+      origen: "Manual"
     };
 
-    let state = loadState();
+    if (tarjeta && tipo === "GASTO") {
+      const impacto = tarjeta.moneda === moneda ? monto : (tarjeta.moneda === "CRC" ? monto * estado.tipoCambio : monto / estado.tipoCambio);
+      tarjeta.saldo = (Number(tarjeta.saldo) || 0) + impacto;
+    }
 
-    function loadState() {
+    estado.movimientos.unshift(nuevo);
+    guardarEstadoLocal();
+    cerrarModal("modalMovimiento");
+    e.target.reset();
+    mostrarToast("Movimiento registrado.");
+    if (configNube.scriptUrl && configNube.secretKey) {
+      subirRespaldoDrive(true);
+    }
+  }
+
+  function eliminarMovimiento(id) {
+    estado.movimientos = estado.movimientos.filter(m => m.id !== id);
+    guardarEstadoLocal();
+    mostrarToast("Movimiento eliminado.");
+  }
+
+  function guardarTarjeta(e) {
+    e.preventDefault();
+    estado.tarjetas.push({
+      id: "cc-" + Date.now(),
+      banco: document.getElementById("tarBanco").value,
+      nombre: document.getElementById("tarNombre").value.trim(),
+      moneda: document.getElementById("tarMoneda").value,
+      limite: parseFloat(document.getElementById("tarLimite").value) || 0,
+      saldo: parseFloat(document.getElementById("tarSaldo").value) || 0,
+      corte: parseInt(document.getElementById("tarCorte").value, 10) || 15
+    });
+    guardarEstadoLocal();
+    cerrarModal("modalTarjeta");
+    e.target.reset();
+    mostrarToast("Tarjeta agregada.");
+  }
+
+  function abonarTarjeta(id) {
+    const t = estado.tarjetas.find(x => x.id === id);
+    if (!t) return;
+    const abonoStr = prompt(`Monto del pago a ${t.nombre} (${t.moneda}):`, t.saldo);
+    if (abonoStr === null) return;
+    const abono = parseFloat(abonoStr);
+    if (isNaN(abono) || abono <= 0) return;
+    t.saldo = Math.max(0, (Number(t.saldo) || 0) - abono);
+    guardarEstadoLocal();
+    mostrarToast("Pago aplicado a la tarjeta.");
+    if (configNube.scriptUrl && configNube.secretKey) subirRespaldoDrive(true);
+  }
+
+  function guardarFijo(e) {
+    e.preventDefault();
+    estado.fijos.push({
+      id: "fijo-" + Date.now(),
+      nombre: document.getElementById("fijoNombre").value.trim(),
+      monto: parseFloat(document.getElementById("fijoMonto").value),
+      moneda: document.getElementById("fijoMoneda").value,
+      dia: parseInt(document.getElementById("fijoDia").value, 10) || 1,
+      pagadoMes: ""
+    });
+    guardarEstadoLocal();
+    cerrarModal("modalFijo");
+    e.target.reset();
+    mostrarToast("Gasto fijo guardado.");
+  }
+
+  function toggleFijoPagado(id) {
+    const mesActual = new Date().toISOString().slice(0, 7);
+    const f = estado.fijos.find(x => x.id === id);
+    if (!f) return;
+    f.pagadoMes = f.pagadoMes === mesActual ? "" : mesActual;
+    guardarEstadoLocal();
+    mostrarToast(f.pagadoMes === mesActual ? "Marcado como pagado este mes." : "Marcado como pendiente.");
+  }
+
+  function guardarMeta(e) {
+    e.preventDefault();
+    estado.metas.push({
+      id: "meta-" + Date.now(),
+      nombre: document.getElementById("metaNombre").value.trim(),
+      objetivo: parseFloat(document.getElementById("metaObjetivo").value),
+      moneda: document.getElementById("metaMoneda").value,
+      actual: parseFloat(document.getElementById("metaActual").value) || 0
+    });
+    guardarEstadoLocal();
+    cerrarModal("modalMeta");
+    e.target.reset();
+    mostrarToast("Meta creada.");
+  }
+
+  function abonarMeta(id) {
+    const m = estado.metas.find(x => x.id === id);
+    if (!m) return;
+    const val = parseFloat(prompt(`¿Cuánto deseas abonar a "${m.nombre}" (${m.moneda})?`));
+    if (isNaN(val) || val <= 0) return;
+    m.actual = (Number(m.actual) || 0) + val;
+    guardarEstadoLocal();
+    mostrarToast("Ahorro sumado a tu meta.");
+  }
+
+  function editarTipoCambio() {
+    const nuevo = prompt("Tipo de cambio actual (₡ por $1 USD):", estado.tipoCambio);
+    if (nuevo && !isNaN(parseFloat(nuevo)) && parseFloat(nuevo) > 0) {
+      estado.tipoCambio = parseFloat(nuevo);
+      guardarEstadoLocal();
+      mostrarToast(`Tipo de cambio actualizado a ₡${estado.tipoCambio}`);
+    }
+  }
+
+  function actualizarTipoCambioInput(val) {
+    const n = parseFloat(val);
+    if (!isNaN(n) && n > 0) {
+      estado.tipoCambio = n;
+      guardarEstadoLocal();
+    }
+  }
+
+  function setFiltroMov(filtro, btn) {
+    filtroMovActual = filtro;
+    document.querySelectorAll("#filtrosMovimientos .chip").forEach(c => c.classList.remove("active"));
+    btn.classList.add("active");
+    renderizarMovimientos();
+  }
+
+  /* SINCRONIZACIÓN CON GOOGLE APPS SCRIPT (GMAIL + DRIVE) */
+  async function sincronizarTodo() {
+    if (!configNube.scriptUrl || !configNube.secretKey) {
+      mostrarToast("Configura tu URL y clave de Google Apps Script en Ajustes.");
+      cambiarVista("ajustes");
+      return;
+    }
+
+    const btn = document.getElementById("btnSyncTop");
+    btn.classList.add("syncing");
+    actualizarBannerEstado("Sincronizando correos de BAC / DAVIbank y Drive...", "warn");
+
+    try {
+      const sep = configNube.scriptUrl.includes("?") ? "&" : "?";
+      const url = `${configNube.scriptUrl}${sep}key=${encodeURIComponent(configNube.secretKey)}&t=${Date.now()}`;
+      const resp = await fetch(url, { method: "GET" });
+      const data = await resp.json();
+
+      if (!data.ok) {
+        throw new Error(data.error || "Error de autenticación en el script");
+      }
+
+      const idsExistentes = new Set(estado.movimientos.map(m => String(m.id)));
+      let nuevosCount = 0;
+
+      (data.movimientos || []).forEach(item => {
+        const idStr = String(item.id);
+        if (!idsExistentes.has(idStr)) {
+          const banco = item.banco || "Banco";
+          const moneda = item.moneda || "CRC";
+          const monto = Number(item.monto) || 0;
+          const tarjetaMatch = estado.tarjetas.find(t => t.banco.toLowerCase() === banco.toLowerCase());
+
+          estado.movimientos.unshift({
+            id: idStr,
+            fecha: (item.fecha || new Date().toISOString()).slice(0, 10),
+            comercio: item.comercio || "Compra registrada por correo",
+            monto,
+            moneda,
+            tipo: "GASTO",
+            categoria: "Compras",
+            tarjetaId: tarjetaMatch ? tarjetaMatch.id : "",
+            banco,
+            origen: "Gmail Auto"
+          });
+
+          if (tarjetaMatch && monto > 0) {
+            const impacto = tarjetaMatch.moneda === moneda
+              ? monto
+              : (tarjetaMatch.moneda === "CRC" ? monto * estado.tipoCambio : monto / estado.tipoCambio);
+            tarjetaMatch.saldo = (Number(tarjetaMatch.saldo) || 0) + impacto;
+          }
+          nuevosCount++;
+        }
+      });
+
+      estado.movimientos.sort((a, b) => (b.fecha || "").localeCompare(a.fecha || ""));
+      estado.ultimaSincronizacion = new Date().toLocaleString("es-CR");
+      guardarEstadoLocal();
+
+      // Guardar respaldo automático en Google Drive
+      await subirRespaldoDrive(true);
+
+      actualizarBannerEstado(`Sincronizado: ${estado.ultimaSincronizacion} (${nuevosCount} nuevos de Gmail)`, "ok");
+      mostrarToast(nuevosCount > 0
+        ? `¡Listo! Se importaron ${nuevosCount} movimientos nuevos de Gmail.`
+        : "Al día. Respaldo actualizado en Google Drive.");
+    } catch (err) {
+      console.error(err);
+      actualizarBannerEstado("Error al sincronizar: " + err.message, "err");
+      mostrarToast("Error de sincronización: " + err.message);
+    } finally {
+      btn.classList.remove("syncing");
+    }
+  }
+
+  async function subirRespaldoDrive(silencioso = false) {
+    if (!configNube.scriptUrl || !configNube.secretKey) {
+      if (!silencioso) mostrarToast("Configura primero la URL y clave en Ajustes.");
+      return;
+    }
+    try {
+      const resp = await fetch(configNube.scriptUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          key: configNube.secretKey,
+          estado: estado
+        })
+      });
+      const data = await resp.json();
+      if (!data.ok) throw new Error(data.error || "No se pudo respaldar en Drive");
+      if (!silencioso) mostrarToast("Respaldo guardado en Google Drive (Respaldo_Monefy.json).");
+    } catch (err) {
+      if (!silencioso) mostrarToast("Error respaldando en Drive: " + err.message);
+    }
+  }
+
+  function actualizarBannerEstado(texto, tipo) {
+    const dot = document.getElementById("syncDot");
+    const lbl = document.getElementById("syncStatusText");
+    dot.className = "sync-dot" + (tipo === "ok" ? " ok" : tipo === "err" ? " err" : "");
+    lbl.textContent = texto;
+  }
+
+  /* EXPORTAR / IMPORTAR JSON LOCAL */
+  function exportarJSON() {
+    const blob = new Blob([JSON.stringify(estado, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Monefy_Respaldo_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    mostrarToast("Respaldo JSON descargado.");
+  }
+
+  function importarJSON(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
-        const parsed = JSON.parse(raw);
-        return { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...parsed };
-      } catch (e) {
-        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const data = JSON.parse(ev.target.result);
+        estado = { ...structuredClone(estadoInicial), ...data };
+        guardarEstadoLocal();
+        mostrarToast("Datos importados correctamente.");
+      } catch (err) {
+        mostrarToast("Archivo JSON inválido.");
       }
+    };
+    reader.readAsText(file);
+  }
+
+  function reiniciarDatosLocales() {
+    if (confirm("¿Seguro que deseas borrar los datos locales de este navegador?")) {
+      localStorage.removeItem(STORAGE_KEY);
+      estado = structuredClone(estadoInicial);
+      renderizarTodo();
+      mostrarToast("Datos locales reiniciados.");
+    }
+  }
+
+  /* RENDERIZADO DE UI */
+  function renderizarTodo() {
+    document.getElementById("fxDisplay").textContent = `$1 = ₡${estado.tipoCambio}`;
+    document.getElementById("cfgTipoCambio").value = estado.tipoCambio;
+    document.getElementById("cfgScriptUrl").value = configNube.scriptUrl || "";
+    document.getElementById("cfgSecretKey").value = configNube.secretKey || "";
+
+    if (configNube.scriptUrl && configNube.secretKey) {
+      actualizarBannerEstado(
+        estado.ultimaSincronizacion
+          ? `Conectado • Última sync: ${estado.ultimaSincronizacion}`
+          : "Conectado a Google Apps Script (listo para sincronizar)",
+        "ok"
+      );
     }
 
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      renderAll();
-    }
+    const mesActual = new Date().toISOString().slice(0, 7);
+    let ingresosCRC = 0;
+    let gastosCRC = 0;
 
-    // =========================================================
-    // 3. CURRENCY & FORMATTING HELPERS
-    // =========================================================
-    function toCRC(amount, currency) {
-      return currency === 'USD' ? amount * state.fxRate : amount;
-    }
-
-    function toDisplay(amountCRC) {
-      return state.displayCurrency === 'USD' ? amountCRC / state.fxRate : amountCRC;
-    }
-
-    function formatMoney(amountCRC) {
-      const val = toDisplay(amountCRC);
-      if (state.displayCurrency === 'USD') {
-        return '$' + val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      }
-      return '₡' + val.toLocaleString('es-CR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-
-    function formatRaw(amount, currency) {
-      if (currency === 'USD') {
-        return '$' + Number(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      }
-      return '₡' + Number(amount).toLocaleString('es-CR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-
-    function setDisplayCurrency(curr) {
-      state.displayCurrency = curr;
-      document.getElementById('btn-crc').classList.toggle('active', curr === 'CRC');
-      document.getElementById('btn-usd').classList.toggle('active', curr === 'USD');
-      saveState();
-    }
-
-    document.getElementById('fx-rate-input').addEventListener('change', (e) => {
-      const v = parseFloat(e.target.value);
-      if (v > 0) {
-        state.fxRate = v;
-        saveState();
+    estado.movimientos.forEach(m => {
+      if ((m.fecha || "").startsWith(mesActual)) {
+        const crc = aColones(m.monto, m.moneda);
+        if (m.tipo === "INGRESO") ingresosCRC += crc;
+        else gastosCRC += crc;
       }
     });
 
-    // =========================================================
-    // 4. NAVIGATION & MODALS
-    // =========================================================
-    function switchTab(tabId) {
-      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-      document.querySelectorAll('.nav-tab, .mobile-nav button').forEach(b => {
-        b.classList.toggle('active', b.dataset.tab === tabId);
-      });
-      const panel = document.getElementById('tab-' + tabId);
-      if (panel) panel.classList.add('active');
-      if (tabId === 'resumen') {
-        setTimeout(drawCharts, 30);
-      }
-    }
+    const deudaCRC = estado.tarjetas.reduce((acc, t) => acc + aColones(t.saldo, t.moneda), 0);
+    const fijosPendCRC = estado.fijos
+      .filter(f => f.pagadoMes !== mesActual)
+      .reduce((acc, f) => acc + aColones(f.monto, f.moneda), 0);
 
-    function openModal(id) {
-      document.getElementById(id).classList.add('open');
-    }
+    const balanceCRC = ingresosCRC - gastosCRC;
+    document.getElementById("statBalanceCRC").textContent = formatearMoneda(balanceCRC, "CRC");
+    document.getElementById("statBalanceCRC").className = "stat-value " + (balanceCRC >= 0 ? "text-green" : "text-red");
+    document.getElementById("statBalanceUSD").textContent = `≈ ${formatearMoneda(balanceCRC / estado.tipoCambio, "USD")} USD`;
 
-    function closeModal(id) {
-      document.getElementById(id).classList.remove('open');
-    }
+    document.getElementById("statDeudaCRC").textContent = formatearMoneda(deudaCRC, "CRC");
+    document.getElementById("statDeudaUSD").textContent = `≈ ${formatearMoneda(deudaCRC / estado.tipoCambio, "USD")} USD`;
 
-    function openTxModal(defaultType = 'EXPENSE', defaultAccount = '') {
-      document.getElementById('tx-form').reset();
-      document.getElementById('tx-type').value = defaultType;
-      document.getElementById('tx-date').value = new Date().toISOString().split('T')[0];
-      toggleTxAccountOptions();
-      if (defaultAccount) {
-        document.getElementById('tx-account').value = defaultAccount;
-      }
-      openModal('tx-modal');
-    }
+    document.getElementById("statIngresos").textContent = formatearMoneda(ingresosCRC, "CRC");
+    document.getElementById("statGastos").textContent = formatearMoneda(gastosCRC, "CRC");
+    document.getElementById("statFijosPendientes").textContent = formatearMoneda(fijosPendCRC, "CRC");
 
-    function toggleTxAccountOptions() {
-      const select = document.getElementById('tx-account');
-      select.innerHTML = '<option value="BAC Cuenta">BAC Cuenta Disponible</option>';
-      state.cards.forEach(c => {
-        const opt = document.createElement('option');
-        opt.value = `${c.bank} ${c.name}`;
-        opt.textContent = `${c.bank} ${c.name}`;
-        select.appendChild(opt);
-      });
-    }
+    renderizarTarjetas();
+    renderizarMovimientos();
+    renderizarFijosYMetas();
+  }
 
-    function openFixedModal() { openModal('fixed-modal'); }
-    function openGoalModal() { openModal('goal-modal'); }
-    function openCardModal() { openModal('card-modal'); }
-
-    function openIncomeModal(kind) {
-      openTxModal('INCOME', 'BAC Cuenta');
-      document.getElementById('tx-category').value = kind === 'variable' ? 'Ingreso Entrenamiento' : 'Salario / Otros';
-    }
-
-    function editBacBalance() {
-      const val = prompt('Ingresa el saldo actual disponible en tu cuenta BAC (₡):', state.bacBalance);
-      if (val !== null && !isNaN(parseFloat(val))) {
-        state.bacBalance = parseFloat(val);
-        saveState();
-      }
-    }
-
-    // =========================================================
-    // 5. ACTIONS (TRANSACTIONS, CARDS, FIXED, GOALS)
-    // =========================================================
-    function saveTransaction(e) {
-      e.preventDefault();
-      const type = document.getElementById('tx-type').value;
-      const desc = document.getElementById('tx-desc').value.trim();
-      const amount = parseFloat(document.getElementById('tx-amount').value);
-      const currency = document.getElementById('tx-currency').value;
-      const account = document.getElementById('tx-account').value;
-      const category = document.getElementById('tx-category').value;
-      const date = document.getElementById('tx-date').value;
-
-      const amountCRC = toCRC(amount, currency);
-
-      // Update balances
-      if (type === 'INCOME') {
-        state.bacBalance += amountCRC;
-        if (category === 'Ingreso Entrenamiento') {
-          state.incomes.push({
-            id: 'inc-' + Date.now(),
-            name: desc,
-            amount,
-            currency,
-            type: 'variable',
-            received: true,
-            date
-          });
-        }
-      } else if (type === 'EXPENSE') {
-        if (account === 'BAC Cuenta') {
-          state.bacBalance -= amountCRC;
-        } else {
-          const card = state.cards.find(c => `${c.bank} ${c.name}` === account);
-          if (card) {
-            if (currency === 'USD') card.openUSD += amount;
-            else card.openCRC += amount;
-          }
-        }
-      } else if (type === 'CARD_PAYMENT') {
-        state.bacBalance -= amountCRC;
-        const card = state.cards.find(c => `${c.bank} ${c.name}` === account);
-        if (card) {
-          if (currency === 'USD') {
-            let rem = amount;
-            const payClosed = Math.min(card.closedUSD, rem);
-            card.closedUSD -= payClosed;
-            rem -= payClosed;
-            card.openUSD = Math.max(0, card.openUSD - rem);
-          } else {
-            let rem = amount;
-            const payClosed = Math.min(card.closedCRC, rem);
-            card.closedCRC -= payClosed;
-            rem -= payClosed;
-            card.openCRC = Math.max(0, card.openCRC - rem);
-          }
-        }
-      }
-
-      state.transactions.unshift({
-        id: 'tx-' + Date.now(),
-        type,
-        desc,
-        amount,
-        currency,
-        account,
-        category,
-        date
-      });
-
-      closeModal('tx-modal');
-      saveState();
-    }
-
-    function toggleFixedPaid(id) {
-      const item = state.fixedExpenses.find(f => f.id === id);
-      if (!item) return;
-      item.paid = !item.paid;
-      const crc = toCRC(item.amount, item.currency);
-      state.bacBalance += item.paid ? -crc : crc;
-      saveState();
-    }
-
-    function saveFixedExpense(e) {
-      e.preventDefault();
-      state.fixedExpenses.push({
-        id: 'fx-' + Date.now(),
-        name: document.getElementById('fx-name').value.trim(),
-        amount: parseFloat(document.getElementById('fx-amount').value),
-        currency: document.getElementById('fx-currency').value,
-        day: parseInt(document.getElementById('fx-day').value, 10),
-        category: document.getElementById('fx-cat').value.trim(),
-        paid: false
-      });
-      closeModal('fixed-modal');
-      saveState();
-    }
-
-    function deleteFixedExpense(id) {
-      state.fixedExpenses = state.fixedExpenses.filter(f => f.id !== id);
-      saveState();
-    }
-
-    function toggleIncomeReceived(id) {
-      const inc = state.incomes.find(i => i.id === id);
-      if (!inc) return;
-      inc.received = !inc.received;
-      const crc = toCRC(inc.amount, inc.currency);
-      state.bacBalance += inc.received ? crc : -crc;
-      saveState();
-    }
-
-    function contributeGoal(id) {
-      const goal = state.goals.find(g => g.id === id);
-      if (!goal) return;
-      const val = prompt(`¿Cuánto deseas abonar a "${goal.name}" (en ₡)?`, '25000');
-      const amt = parseFloat(val);
-      if (!isNaN(amt) && amt > 0) {
-        goal.current += amt;
-        state.bacBalance -= amt;
-        state.transactions.unshift({
-          id: 'tx-' + Date.now(),
-          type: 'EXPENSE',
-          desc: `Abono Meta: ${goal.name}`,
-          amount: amt,
-          currency: 'CRC',
-          account: 'BAC Cuenta',
-          category: 'Ahorro / Metas',
-          date: new Date().toISOString().split('T')[0]
-        });
-        saveState();
-      }
-    }
-
-    function saveGoal(e) {
-      e.preventDefault();
-      state.goals.push({
-        id: 'g-' + Date.now(),
-        name: document.getElementById('goal-name').value.trim(),
-        target: parseFloat(document.getElementById('goal-target').value),
-        current: parseFloat(document.getElementById('goal-current').value)
-      });
-      closeModal('goal-modal');
-      saveState();
-    }
-
-    function saveCard(e) {
-      e.preventDefault();
-      const full = document.getElementById('cc-new-name').value.trim();
-      state.cards.push({
-        id: 'cc-' + Date.now(),
-        bank: 'Tarjeta',
-        name: full,
-        style: 'cc-bac-amex',
-        closedCRC: 0,
-        openCRC: parseFloat(document.getElementById('cc-new-crc').value),
-        closedUSD: 0,
-        openUSD: parseFloat(document.getElementById('cc-new-usd').value),
-        cutDay: parseInt(document.getElementById('cc-new-cut').value, 10),
-        dueDay: parseInt(document.getElementById('cc-new-due').value, 10)
-      });
-      closeModal('card-modal');
-      saveState();
-    }
-
-    // =========================================================
-    // 6. BACKUP & RESTORE
-    // =========================================================
-    function exportBackup() {
-      const dataStr = JSON.stringify(state, null, 2);
-      const blob = new Blob([dataStr], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `monefy_respaldo_${new Date().toISOString().split('T')[0]}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    function importBackup(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          if (parsed && typeof parsed.bacBalance === 'number') {
-            state = parsed;
-            saveState();
-            alert('Respaldo importado correctamente.');
-          } else {
-            alert('El archivo no tiene el formato válido de Monefy.');
-          }
-        } catch (err) {
-          alert('Error al leer el archivo JSON.');
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function resetDefaultData() {
-      if (confirm('¿Restablecer los datos iniciales de ejemplo? Se borrarán los cambios locales actuales.')) {
-        state = JSON.parse(JSON.stringify(DEFAULT_STATE));
-        saveState();
-      }
-    }
-
-    // =========================================================
-    // 7. CALCULATIONS & RENDERING
-    // =========================================================
-    function computeMetrics() {
-      const now = new Date();
-      const today = now.getDate();
-      const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-      const daysRemaining = Math.max(1, daysInMonth - today + 1);
-
-      const pendingFixedCRC = state.fixedExpenses
-        .filter(f => !f.paid)
-        .reduce((acc, f) => acc + toCRC(f.amount, f.currency), 0);
-
-      const totalCardsClosedCRC = state.cards.reduce(
-        (acc, c) => acc + c.closedCRC + toCRC(c.closedUSD, 'USD'),
-        0
-      );
-
-      const totalCardsAllCRC = state.cards.reduce(
-        (acc, c) => acc + c.closedCRC + c.openCRC + toCRC(c.closedUSD + c.openUSD, 'USD'),
-        0
-      );
-
-      const totalUSDNeeded = state.cards.reduce(
-        (acc, c) => acc + c.closedUSD + c.openUSD,
-        0
-      );
-
-      // Monthly incomes (excluding December Aguinaldo from current month projection unless received)
-      const monthlyIncomes = state.incomes.filter(i => !i.name.toLowerCase().includes('aguinaldo'));
-      const totalMonthlyIncomeCRC = monthlyIncomes.reduce((acc, i) => acc + toCRC(i.amount, i.currency), 0);
-      const pendingMonthlyIncomeCRC = monthlyIncomes
-        .filter(i => !i.received)
-        .reduce((acc, i) => acc + toCRC(i.amount, i.currency), 0);
-
-      const baseSalaryCRC = monthlyIncomes
-        .filter(i => i.type === 'fixed')
-        .reduce((acc, i) => acc + toCRC(i.amount, i.currency), 0);
-
-      const monthlyGoal = state.goals.find(g => g.id === 'g-2') || state.goals[0];
-      const savedThisMonthCRC = monthlyGoal ? monthlyGoal.current : 0;
-      const savingsRate = totalMonthlyIncomeCRC > 0 ? (savedThisMonthCRC / totalMonthlyIncomeCRC) * 100 : 0;
-
-      const immediateCommitmentsCRC = pendingFixedCRC + totalCardsClosedCRC;
-      const projectedEndCRC = state.bacBalance + pendingMonthlyIncomeCRC - immediateCommitmentsCRC;
-
-      const minSavingsTargetCRC = baseSalaryCRC * 0.12;
-      const remainingSavingsNeeded = Math.max(0, minSavingsTargetCRC - savedThisMonthCRC);
-      const freeBudgetCRC = Math.max(0, projectedEndCRC - remainingSavingsNeeded);
-      const dailyBudgetCRC = freeBudgetCRC / daysRemaining;
-
-      return {
-        daysRemaining,
-        pendingFixedCRC,
-        totalCardsClosedCRC,
-        totalCardsAllCRC,
-        totalUSDNeeded,
-        totalMonthlyIncomeCRC,
-        pendingMonthlyIncomeCRC,
-        baseSalaryCRC,
-        savedThisMonthCRC,
-        savingsRate,
-        immediateCommitmentsCRC,
-        projectedEndCRC,
-        dailyBudgetCRC
-      };
-    }
-
-    function renderAll() {
-      document.getElementById('fx-rate-input').value = state.fxRate;
-      document.getElementById('btn-crc').classList.toggle('active', state.displayCurrency === 'CRC');
-      document.getElementById('btn-usd').classList.toggle('active', state.displayCurrency === 'USD');
-
-      const m = computeMetrics();
-
-      // KPIs
-      document.getElementById('kpi-bac-balance').textContent = formatMoney(state.bacBalance);
-      document.getElementById('kpi-projected').textContent = formatMoney(m.projectedEndCRC);
-      document.getElementById('kpi-projected').style.color = m.projectedEndCRC >= 0 ? 'var(--accent-emerald)' : 'var(--accent-rose)';
-      document.getElementById('kpi-days-left').textContent = `${m.daysRemaining} ${m.daysRemaining === 1 ? 'día' : 'días'}`;
-      document.getElementById('kpi-daily').textContent = formatMoney(m.dailyBudgetCRC);
-      document.getElementById('kpi-savings-rate').textContent = `${m.savingsRate.toFixed(1)}%`;
-      document.getElementById('kpi-savings-sub').textContent = `${formatMoney(m.savedThisMonthCRC)} acumulados este mes`;
-
-      // Coverage
-      const covPct = m.immediateCommitmentsCRC > 0
-        ? Math.min(100, Math.round((state.bacBalance / m.immediateCommitmentsCRC) * 100))
-        : 100;
-      document.getElementById('coverage-pct-badge').textContent = `${covPct}% cubierto`;
-      document.getElementById('coverage-bar').style.width = `${covPct}%`;
-      document.getElementById('coverage-cash-label').textContent = `Efectivo BAC: ${formatMoney(state.bacBalance)}`;
-      document.getElementById('coverage-debt-label').textContent = `Compromisos inmediatos: ${formatMoney(m.immediateCommitmentsCRC)}`;
-
-      // USD Needed
-      document.getElementById('usd-needed-badge').textContent = `$${m.totalUSDNeeded.toFixed(2)} USD`;
-      document.getElementById('usd-needed-text').textContent =
-        `Equivale a ${formatMoney(toCRC(m.totalUSDNeeded, 'USD'))} al tipo de cambio ₡${state.fxRate}.`;
-
-      renderAlerts();
-      renderCards();
-      renderFixedExpenses();
-      renderIncomes();
-      renderTransactions();
-      renderGoals(m);
-      drawCharts();
-    }
-
-    function renderAlerts() {
-      const container = document.getElementById('upcoming-alerts-list');
-      const alerts = [];
-
-      state.fixedExpenses.filter(f => !f.paid).forEach(f => {
-        alerts.push({
-          title: f.name,
-          sub: `Día ${f.day} del mes • Gasto fijo`,
-          amountCRC: toCRC(f.amount, f.currency),
-          badge: `Día ${f.day}`
-        });
-      });
-
-      state.cards.forEach(c => {
-        const closedTotal = c.closedCRC + toCRC(c.closedUSD, 'USD');
-        if (closedTotal > 0) {
-          alerts.push({
-            title: `Corte ${c.bank} ${c.name}`,
-            sub: `Pago límite día ${c.dueDay} • Corte cerrado`,
-            amountCRC: closedTotal,
-            badge: `Día ${c.dueDay}`
-          });
-        }
-      });
-
-      document.getElementById('upcoming-count').textContent = `${alerts.length} pendientes`;
-
-      if (alerts.length === 0) {
-        container.innerHTML = '<div style="font-size:0.85rem;color:var(--text-secondary);">¡Todo al día! No tienes pagos pendientes inmediatos.</div>';
-        return;
-      }
-
-      container.innerHTML = alerts.slice(0, 5).map(a => `
-        <div class="alert-item">
-          <div>
-            <div style="font-weight:700;font-size:0.85rem;">${a.title}</div>
-            <div style="font-size:0.74rem;color:var(--text-secondary);">${a.sub}</div>
+  function renderizarTarjetas() {
+    const html = estado.tarjetas.map(t => {
+      const pct = t.limite > 0 ? Math.min(100, Math.round((t.saldo / t.limite) * 100)) : 0;
+      const clase = t.banco === "BAC" ? "cc-bac" : (t.banco === "DAVIbank" ? "cc-davi" : "cc-other");
+      return `
+        <div class="credit-card ${clase}">
+          <div class="cc-top">
+            <div>
+              <div style="font-weight:800; font-size:1rem;">${t.nombre}</div>
+              <div style="font-size:0.75rem; opacity:0.85;">Corte día ${t.corte} • ${t.moneda}</div>
+            </div>
+            <span class="cc-badge">${t.banco}</span>
           </div>
-          <div style="text-align:right;">
-            <div style="font-weight:800;font-size:0.86rem;">${formatMoney(a.amountCRC)}</div>
-            <span class="badge badge-amber">${a.badge}</span>
+          <div style="display:flex; justify-content:space-between; align-items:flex-end;">
+            <div>
+              <div style="font-size:0.72rem; opacity:0.8;">Saldo utilizado</div>
+              <div style="font-size:1.35rem; font-weight:800;">${formatearMoneda(t.saldo, t.moneda)}</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:0.72rem; opacity:0.8;">Disponible</div>
+              <div style="font-size:0.95rem; font-weight:700;">${formatearMoneda(Math.max(0, t.limite - t.saldo), t.moneda)}</div>
+            </div>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.74rem;">
+            <span>Uso: ${pct}% de ${formatearMoneda(t.limite, t.moneda)}</span>
+            <button class="btn btn-sm" style="background:rgba(0,0,0,0.3); border-color:rgba(255,255,255,0.25); color:#fff;" onclick="abonarTarjeta('${t.id}')">Registrar Pago</button>
           </div>
         </div>
-      `).join('');
-    }
+      `;
+    }).join("");
 
-    function renderCards() {
-      const container = document.getElementById('cards-container');
-      container.innerHTML = state.cards.map(c => {
-        const totalCRC = c.closedCRC + c.openCRC;
-        const totalUSD = c.closedUSD + c.openUSD;
-        return `
-          <div class="cc-card ${c.style}">
-            <div class="cc-top">
-              <div>
-                <div class="cc-bank">${c.bank}</div>
-                <div class="cc-name">${c.name}</div>
+    document.getElementById("resumenTarjetas").innerHTML = html || `<div class="card" style="color:var(--text-muted)">No hay tarjetas registradas.</div>`;
+    document.getElementById("listaTarjetas").innerHTML = html || `<div class="card" style="color:var(--text-muted)">No hay tarjetas registradas.</div>`;
+  }
+
+  function renderizarMovimientos() {
+    const filtrados = estado.movimientos.filter(m => {
+      if (filtroMovActual === "TODOS") return true;
+      if (filtroMovActual === "GMAIL") return m.origen === "Gmail Auto";
+      if (filtroMovActual === "BAC") return (m.banco || "").toUpperCase() === "BAC";
+      if (filtroMovActual === "DAVIbank") return (m.banco || "").toLowerCase().includes("davi");
+      if (filtroMovActual === "GASTO") return m.tipo === "GASTO";
+      if (filtroMovActual === "INGRESO") return m.tipo === "INGRESO";
+      return true;
+    });
+
+    const renderLista = (arr) => {
+      if (!arr.length) {
+        return `<div style="text-align:center; padding:18px; color:var(--text-muted); font-size:0.85rem;">
+          Aún no hay movimientos aquí. Pulsa <strong>+</strong> para registrar uno o <strong>Sincronizar</strong> para leer tu Gmail.
+        </div>`;
+      }
+      return arr.map(m => `
+        <div class="list-item">
+          <div class="item-left">
+            <div class="item-icon">${m.tipo === "INGRESO" ? "💰" : "💳"}</div>
+            <div class="item-info">
+              <div class="item-title">${m.comercio}</div>
+              <div class="item-meta">
+                <span>${m.fecha}</span>
+                <span class="tag">${m.banco || "Efectivo"}</span>
+                ${m.origen === "Gmail Auto" ? `<span class="tag tag-gmail">Gmail Auto</span>` : ""}
               </div>
-              <span class="badge" style="background:rgba(255,255,255,0.18);color:#fff;">Corte ${c.cutDay} • Pago ${c.dueDay}</span>
-            </div>
-            <div class="cc-balances">
-              <div>
-                <div class="cc-bal-label">Saldo Colones</div>
-                <div class="cc-bal-val">₡${totalCRC.toLocaleString('es-CR', { maximumFractionDigits: 0 })}</div>
-                <div style="font-size:0.68rem;opacity:0.8;">Corte: ₡${c.closedCRC.toLocaleString('es-CR')}</div>
-              </div>
-              <div>
-                <div class="cc-bal-label">Saldo Dólares</div>
-                <div class="cc-bal-val">$${totalUSD.toFixed(2)}</div>
-                <div style="font-size:0.68rem;opacity:0.8;">Corte: $${c.closedUSD.toFixed(2)}</div>
-              </div>
-            </div>
-            <div class="cc-actions">
-              <button type="button" onclick="openTxModal('EXPENSE', '${c.bank} ${c.name}')">+ Consumo</button>
-              <button type="button" onclick="openTxModal('CARD_PAYMENT', '${c.bank} ${c.name}')">Abonar</button>
             </div>
           </div>
-        `;
-      }).join('');
+          <div class="item-right">
+            <div class="item-amount ${m.tipo === "INGRESO" ? "text-green" : "text-red"}">
+              ${m.tipo === "INGRESO" ? "+" : "-"}${formatearMoneda(m.monto, m.moneda)}
+            </div>
+            <button class="btn btn-sm" style="margin-top:4px; padding:2px 7px; font-size:0.68rem;" onclick="eliminarMovimiento('${m.id}')">Eliminar</button>
+          </div>
+        </div>
+      `).join("");
+    };
 
-      // Best card recommendation based on today's day of month
-      const today = new Date().getDate();
-      let best = state.cards[0];
-      let bestDays = -1;
-      state.cards.forEach(c => {
-        // Days since cutoff: recently cut card gives maximum days until next payment
-        const daysSinceCut = today >= c.cutDay ? (today - c.cutDay) : (30 - c.cutDay + today);
-        // Prefer cards whose cutoff just passed (daysSinceCut small, e.g. 0..10)
-        const score = daysSinceCut <= 12 ? (45 - daysSinceCut) : (30 - daysSinceCut);
-        if (score > bestDays) {
-          bestDays = score;
-          best = c;
-        }
-      });
+    document.getElementById("resumenMovimientos").innerHTML = renderLista(estado.movimientos.slice(0, 5));
+    document.getElementById("listaMovimientos").innerHTML = renderLista(filtrados);
+  }
 
-      if (best) {
-        document.getElementById('best-card-advice').innerHTML =
-          `Hoy (día ${today}) te conviene usar <strong>${best.bank} ${best.name}</strong> (corte el día ${best.cutDay} y pago el día ${best.dueDay}), ya que te ofrece el mayor plazo de financiamiento sin intereses antes de su próximo cierre.`;
-      }
-    }
-
-    function renderFixedExpenses() {
-      const list = document.getElementById('fixed-expenses-list');
-      const totalCRC = state.fixedExpenses.reduce((acc, f) => acc + toCRC(f.amount, f.currency), 0);
-      const pendingCRC = state.fixedExpenses.filter(f => !f.paid).reduce((acc, f) => acc + toCRC(f.amount, f.currency), 0);
-
-      document.getElementById('fixed-summary-sub').textContent =
-        `Total mensual: ${formatMoney(totalCRC)} • Pendiente: ${formatMoney(pendingCRC)}`;
-
-      list.innerHTML = state.fixedExpenses
-        .slice()
-        .sort((a, b) => a.day - b.day)
-        .map(f => `
-          <div class="list-row">
-            <div class="list-row-left">
-              <div class="icon-box">${f.day}</div>
-              <div style="min-width:0;">
-                <div class="row-title" style="${f.paid ? 'text-decoration:line-through;opacity:0.65;' : ''}">${f.name}</div>
-                <div class="row-sub">${f.category} • Día ${f.day} (${formatRaw(f.amount, f.currency)})</div>
+  function renderizarFijosYMetas() {
+    const mesActual = new Date().toISOString().slice(0, 7);
+    const fijosEl = document.getElementById("listaFijos");
+    if (!estado.fijos.length) {
+      fijosEl.innerHTML = `<div style="text-align:center; padding:14px; color:var(--text-muted); font-size:0.85rem;">No tienes gastos fijos agregados.</div>`;
+    } else {
+      fijosEl.innerHTML = estado.fijos.map(f => {
+        const pagado = f.pagadoMes === mesActual;
+        return `
+          <div class="list-item">
+            <div class="item-left">
+              <div class="item-icon">${pagado ? "✅" : "📅"}</div>
+              <div class="item-info">
+                <div class="item-title">${f.nombre}</div>
+                <div class="item-meta">Vence día ${f.dia} • ${pagado ? "Pagado este mes" : "Pendiente"}</div>
               </div>
             </div>
-            <div class="list-row-right">
-              <strong style="font-size:0.88rem;">${formatMoney(toCRC(f.amount, f.currency))}</strong>
-              <button class="btn btn-sm ${f.paid ? 'btn-secondary' : 'btn-primary'}" onclick="toggleFixedPaid('${f.id}')">
-                ${f.paid ? 'Pagado ✓' : 'Marcar Pagado'}
+            <div class="item-right">
+              <div class="item-amount">${formatearMoneda(f.monto, f.moneda)}</div>
+              <button class="btn btn-sm ${pagado ? "" : "btn-primary"}" style="margin-top:4px;" onclick="toggleFijoPagado('${f.id}')">
+                ${pagado ? "Desmarcar" : "Marcar Pagado"}
               </button>
-              <button class="btn btn-danger btn-sm" title="Eliminar" onclick="deleteFixedExpense('${f.id}')">✕</button>
-            </div>
-          </div>
-        `).join('');
-    }
-
-    function renderIncomes() {
-      const fixedList = document.getElementById('fixed-income-list');
-      const varList = document.getElementById('variable-income-list');
-
-      const fixed = state.incomes.filter(i => i.type === 'fixed');
-      const variable = state.incomes.filter(i => i.type === 'variable');
-
-      fixedList.innerHTML = fixed.map(i => `
-        <div class="list-row">
-          <div class="list-row-left">
-            <div class="icon-box" style="color:var(--accent-emerald);">₡</div>
-            <div>
-              <div class="row-title">${i.name}</div>
-              <div class="row-sub">Fecha: ${i.date}</div>
-            </div>
-          </div>
-          <div class="list-row-right">
-            <strong>${formatMoney(toCRC(i.amount, i.currency))}</strong>
-            <button class="btn btn-sm ${i.received ? 'btn-secondary' : 'btn-primary'}" onclick="toggleIncomeReceived('${i.id}')">
-              ${i.received ? 'Recibido ✓' : 'Cobrar'}
-            </button>
-          </div>
-        </div>
-      `).join('');
-
-      varList.innerHTML = variable.map(i => `
-        <div class="list-row">
-          <div class="list-row-left">
-            <div class="icon-box" style="color:#60a5fa;">PT</div>
-            <div>
-              <div class="row-title">${i.name}</div>
-              <div class="row-sub">Fecha: ${i.date}</div>
-            </div>
-          </div>
-          <div class="list-row-right">
-            <strong style="color:var(--accent-emerald);">+${formatMoney(toCRC(i.amount, i.currency))}</strong>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function renderTransactions() {
-      const query = (document.getElementById('tx-search').value || '').toLowerCase();
-      const typeFilter = document.getElementById('tx-type-filter').value;
-      const list = document.getElementById('transactions-list');
-
-      const filtered = state.transactions.filter(t => {
-        const matchesType = typeFilter === 'ALL' || t.type === typeFilter;
-        const matchesQuery = t.desc.toLowerCase().includes(query) || t.category.toLowerCase().includes(query) || t.account.toLowerCase().includes(query);
-        return matchesType && matchesQuery;
-      });
-
-      if (filtered.length === 0) {
-        list.innerHTML = '<div style="font-size:0.85rem;color:var(--text-secondary);padding:12px;">No hay movimientos que coincidan con el filtro.</div>';
-        return;
-      }
-
-      list.innerHTML = filtered.map(t => {
-        const isInc = t.type === 'INCOME';
-        const sign = isInc ? '+' : '-';
-        const color = isInc ? 'var(--accent-emerald)' : (t.type === 'CARD_PAYMENT' ? '#60a5fa' : 'var(--text-primary)');
-        return `
-          <div class="list-row">
-            <div class="list-row-left">
-              <div class="icon-box" style="color:${color};">${isInc ? '↑' : '↓'}</div>
-              <div>
-                <div class="row-title">${t.desc}</div>
-                <div class="row-sub">${t.category} • ${t.account} • ${t.date}</div>
-              </div>
-            </div>
-            <div class="list-row-right">
-              <strong style="color:${color};">${sign}${formatMoney(toCRC(t.amount, t.currency))}</strong>
             </div>
           </div>
         `;
-      }).join('');
+      }).join("");
     }
 
-    function renderGoals(m) {
-      const minTarget = m.baseSalaryCRC * 0.10;
-      const maxTarget = m.baseSalaryCRC * 0.15;
-      const pctOfSalary = m.baseSalaryCRC > 0 ? (m.savedThisMonthCRC / m.baseSalaryCRC) * 100 : 0;
-
-      document.getElementById('salary-rule-sub').textContent =
-        `Rango objetivo (10%–15%): ${formatMoney(minTarget)} – ${formatMoney(maxTarget)} | Actual: ${formatMoney(m.savedThisMonthCRC)} (${pctOfSalary.toFixed(1)}%)`;
-
-      const barPct = maxTarget > 0 ? Math.min(100, (m.savedThisMonthCRC / maxTarget) * 100) : 0;
-      document.getElementById('salary-rule-bar').style.width = `${barPct}%`;
-      document.getElementById('salary-rule-status').textContent =
-        pctOfSalary >= 10 ? 'Meta Cumplida ✓' : 'En progreso';
-
-      const container = document.getElementById('goals-list');
-      container.innerHTML = state.goals.map(g => {
-        const pct = g.target > 0 ? Math.min(100, Math.round((g.current / g.target) * 100)) : 0;
+    const metasEl = document.getElementById("listaMetas");
+    if (!estado.metas.length) {
+      metasEl.innerHTML = `<div class="card" style="text-align:center; color:var(--text-muted); font-size:0.85rem;">Crea una meta de ahorro para visualizar tu progreso.</div>`;
+    } else {
+      metasEl.innerHTML = estado.metas.map(m => {
+        const pct = m.objetivo > 0 ? Math.min(100, Math.round((m.actual / m.objetivo) * 100)) : 0;
         return `
-          <div style="padding:14px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-md);margin-bottom:10px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-              <div>
-                <div style="font-weight:700;font-size:0.92rem;">${g.name}</div>
-                <div style="font-size:0.78rem;color:var(--text-secondary);">${formatMoney(g.current)} de ${formatMoney(g.target)} (${pct}%)</div>
-              </div>
-              <button class="btn btn-primary btn-sm" onclick="contributeGoal('${g.id}')">+ Abonar a Meta</button>
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>${m.nombre}</strong>
+              <span class="text-green" style="font-weight:700;">${pct}%</span>
             </div>
-            <div class="progress-wrap">
-              <div class="progress-fill" style="width:${pct}%;background:linear-gradient(90deg, #10b981, #3b82f6);"></div>
+            <div class="progress-bar" style="background:var(--bg-elevated);">
+              <div class="progress-fill" style="width:${pct}%; background:var(--primary);"></div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; color:var(--text-muted);">
+              <span>${formatearMoneda(m.actual, m.moneda)} de ${formatearMoneda(m.objetivo, m.moneda)}</span>
+              <button class="btn btn-accent btn-sm" onclick="abonarMeta('${m.id}')">+ Abonar</button>
             </div>
           </div>
         `;
-      }).join('');
+      }).join("");
     }
+  }
 
-    // =========================================================
-    // 8. SELF-CONTAINED CANVAS CHARTS (100% OFFLINE)
-    // =========================================================
-    function drawCharts() {
-      drawCategoryDonut();
-      drawCashflowBars();
-    }
+  /* MANIFIESTO PWA DINÁMICO */
+  (function registrarManifestPWA() {
+    const manifest = {
+      name: "Monefy — Finanzas Personales",
+      short_name: "Monefy",
+      start_url: "./",
+      display: "standalone",
+      background_color: "#0b1120",
+      theme_color: "#0f172a",
+      icons: [
+        {
+          src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%2310b981'/%3E%3Ctext x='96' y='132' font-size='110' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'%3E%E2%82%A1%3C/text%3E%3C/svg%3E",
+          sizes: "192x192",
+          type: "image/svg+xml"
+        }
+      ]
+    };
+    const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+    const link = document.createElement("link");
+    link.rel = "manifest";
+    link.href = URL.createObjectURL(blob);
+    document.head.appendChild(link);
+  })();
 
-    function drawCategoryDonut() {
-      const canvas = document.getElementById('categoryChart');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
-
-      const catTotals = {};
-      state.fixedExpenses.forEach(f => {
-        catTotals[f.category] = (catTotals[f.category] || 0) + toCRC(f.amount, f.currency);
-      });
-      state.transactions.filter(t => t.type === 'EXPENSE').forEach(t => {
-        catTotals[t.category] = (catTotals[t.category] || 0) + toCRC(t.amount, t.currency);
-      });
-
-      const entries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]).slice(0, 5);
-      const total = entries.reduce((s, e) => s + e[1], 0) || 1;
-      const colors = ['#10b981', '#3b82f6', '#f59e0b', '#8b5cf6', '#f43f5e'];
-
-      const cx = 105;
-      const cy = h / 2;
-      const r = 74;
-      let startAngle = -Math.PI / 2;
-
-      entries.forEach(([label, val], idx) => {
-        const slice = (val / total) * Math.PI * 2;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.arc(cx, cy, r, startAngle, startAngle + slice);
-        ctx.closePath();
-        ctx.fillStyle = colors[idx % colors.length];
-        ctx.fill();
-        startAngle += slice;
-      });
-
-      // Donut hole
-      ctx.beginPath();
-      ctx.arc(cx, cy, 44, 0, Math.PI * 2);
-      ctx.fillStyle = '#162033';
-      ctx.fill();
-
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = 'bold 12px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('Egresos', cx, cy + 4);
-
-      // Legend
-      ctx.textAlign = 'left';
-      entries.forEach(([label, val], idx) => {
-        const y = 34 + idx * 34;
-        ctx.fillStyle = colors[idx % colors.length];
-        ctx.fillRect(205, y - 9, 11, 11);
-        ctx.fillStyle = '#e2e8f0';
-        ctx.font = '600 12px sans-serif';
-        const shortLabel = label.length > 18 ? label.slice(0, 17) + '…' : label;
-        ctx.fillText(shortLabel, 222, y);
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = '11px sans-serif';
-        ctx.fillText(`${Math.round((val / total) * 100)}% • ${formatMoney(val)}`, 222, y + 14);
-      });
-    }
-
-    function drawCashflowBars() {
-      const canvas = document.getElementById('cashflowChart');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
-
-      const m = computeMetrics();
-      const totalFixedCRC = state.fixedExpenses.reduce((s, f) => s + toCRC(f.amount, f.currency), 0);
-
-      const items = [
-        { label: 'Ingresos Mes', val: m.totalMonthlyIncomeCRC, color: '#10b981' },
-        { label: 'Gastos Fijos', val: totalFixedCRC, color: '#3b82f6' },
-        { label: 'Tarjetas Total', val: m.totalCardsAllCRC, color: '#f59e0b' },
-        { label: 'Proyectado', val: Math.max(0, m.projectedEndCRC), color: '#8b5cf6' }
-      ];
-
-      const maxVal = Math.max(...items.map(i => i.val), 1);
-      const barWidth = 54;
-      const gap = 36;
-      const startX = 46;
-      const baseY = h - 38;
-      const maxBarH = h - 75;
-
-      items.forEach((item, idx) => {
-        const x = startX + idx * (barWidth + gap);
-        const bh = Math.max(6, (item.val / maxVal) * maxBarH);
-        const y = baseY - bh;
-
-        ctx.fillStyle = item.color;
-        ctx.beginPath();
-        ctx.roundRect(x, y, barWidth, bh, [8, 8, 0, 0]);
-        ctx.fill();
-
-        ctx.fillStyle = '#cbd5e1';
-        ctx.font = '600 11px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(item.label, x + barWidth / 2, baseY + 16);
-
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = 'bold 10px sans-serif';
-        const shortVal = state.displayCurrency === 'USD'
-          ? '$' + Math.round(toDisplay(item.val))
-          : '₡' + Math.round(item.val / 1000) + 'k';
-        ctx.fillText(shortVal, x + barWidth / 2, y - 6);
-      });
-    }
-
-    // Initial render
-    renderAll();
-  </script>
+  renderizarTodo();
+</script>
 </body>
 </html>
