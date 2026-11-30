@@ -719,7 +719,10 @@
   <!-- VISTA 4: GASTOS FIJOS Y METAS -->
   <section id="view-plan" class="view">
     <div class="section-header">
-      <h2 class="section-title">Gastos Fijos Mensuales</h2>
+      <div>
+        <h2 class="section-title">Gastos Fijos Mensuales</h2>
+        <div id="resumenFijosTotal" style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">Total mensual: ₡917,390 + $11.00 USD</div>
+      </div>
       <button class="btn btn-primary btn-sm" onclick="abrirModalFijo()">+ Gasto Fijo</button>
     </div>
     <div class="card" id="listaFijos"></div>
@@ -776,7 +779,7 @@
     <div class="card">
       <h2 class="section-title" style="margin-bottom:6px;">Zona de Reinicio</h2>
       <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;">
-        Borra únicamente los datos almacenados localmente en este dispositivo.
+        Borra únicamente los datos almacenados localmente en este dispositivo y restablece tus gastos fijos base.
       </p>
       <button class="btn btn-danger btn-sm" onclick="reiniciarDatosLocales()">Borrar datos de este navegador</button>
     </div>
@@ -1003,7 +1006,18 @@
       { id: "cc-davi-default", banco: "DAVIbank", nombre: "Tarjeta DAVIbank", moneda: "CRC", limite: 1000000, saldo: 0, corte: 20 }
     ],
     movimientos: [],
-    fijos: [],
+    fijos: [
+      { id: "fijo-1", nombre: "Alquiler de casa", monto: 500000, moneda: "CRC", dia: 1, pagadoMes: "" },
+      { id: "fijo-2", nombre: "Carro", monto: 255000, moneda: "CRC", dia: 15, pagadoMes: "" },
+      { id: "fijo-3", nombre: "Mantenimiento de casa", monto: 64000, moneda: "CRC", dia: 1, pagadoMes: "" },
+      { id: "fijo-4", nombre: "Baggy", monto: 35000, moneda: "CRC", dia: 10, pagadoMes: "" },
+      { id: "fijo-5", nombre: "Corte de pelo", monto: 16000, moneda: "CRC", dia: 15, pagadoMes: "" },
+      { id: "fijo-6", nombre: "Luz", monto: 15000, moneda: "CRC", dia: 20, pagadoMes: "" },
+      { id: "fijo-7", nombre: "Celular", monto: 15000, moneda: "CRC", dia: 25, pagadoMes: "" },
+      { id: "fijo-8", nombre: "Agua", monto: 12000, moneda: "CRC", dia: 20, pagadoMes: "" },
+      { id: "fijo-9", nombre: "Google One", monto: 5390, moneda: "CRC", dia: 19, pagadoMes: "" },
+      { id: "fijo-10", nombre: "Spotify", monto: 11.00, moneda: "USD", dia: 12, pagadoMes: "" }
+    ],
     metas: []
   };
 
@@ -1016,7 +1030,11 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return structuredClone(estadoInicial);
       const parsed = JSON.parse(raw);
-      return { ...structuredClone(estadoInicial), ...parsed };
+      const merged = { ...structuredClone(estadoInicial), ...parsed };
+      if (!Array.isArray(merged.fijos) || merged.fijos.length === 0) {
+        merged.fijos = structuredClone(estadoInicial.fijos);
+      }
+      return merged;
     } catch (e) {
       return structuredClone(estadoInicial);
     }
@@ -1179,6 +1197,33 @@
     cerrarModal("modalFijo");
     e.target.reset();
     mostrarToast("Gasto fijo guardado.");
+    if (configNube.scriptUrl && configNube.secretKey) subirRespaldoDrive(true);
+  }
+
+  function editarMontoFijo(id) {
+    const f = estado.fijos.find(x => x.id === id);
+    if (!f) return;
+    const nuevoStr = prompt(`Monto de "${f.nombre}" (${f.moneda}) para este mes:`, f.monto);
+    if (nuevoStr === null) return;
+    const nuevo = parseFloat(nuevoStr);
+    if (isNaN(nuevo) || nuevo <= 0) {
+      mostrarToast("Ingresa un monto válido.");
+      return;
+    }
+    f.monto = nuevo;
+    guardarEstadoLocal();
+    mostrarToast(`Monto actualizado: ${formatearMoneda(f.monto, f.moneda)}`);
+    if (configNube.scriptUrl && configNube.secretKey) subirRespaldoDrive(true);
+  }
+
+  function eliminarFijo(id) {
+    const f = estado.fijos.find(x => x.id === id);
+    if (!f) return;
+    if (!confirm(`¿Eliminar "${f.nombre}" de tus gastos fijos?`)) return;
+    estado.fijos = estado.fijos.filter(x => x.id !== id);
+    guardarEstadoLocal();
+    mostrarToast("Gasto fijo eliminado.");
+    if (configNube.scriptUrl && configNube.secretKey) subirRespaldoDrive(true);
   }
 
   function toggleFijoPagado(id) {
@@ -1188,6 +1233,7 @@
     f.pagadoMes = f.pagadoMes === mesActual ? "" : mesActual;
     guardarEstadoLocal();
     mostrarToast(f.pagadoMes === mesActual ? "Marcado como pagado este mes." : "Marcado como pendiente.");
+    if (configNube.scriptUrl && configNube.secretKey) subirRespaldoDrive(true);
   }
 
   function guardarMeta(e) {
@@ -1364,6 +1410,9 @@
       try {
         const data = JSON.parse(ev.target.result);
         estado = { ...structuredClone(estadoInicial), ...data };
+        if (!Array.isArray(estado.fijos) || estado.fijos.length === 0) {
+          estado.fijos = structuredClone(estadoInicial.fijos);
+        }
         guardarEstadoLocal();
         mostrarToast("Datos importados correctamente.");
       } catch (err) {
@@ -1374,11 +1423,11 @@
   }
 
   function reiniciarDatosLocales() {
-    if (confirm("¿Seguro que deseas borrar los datos locales de este navegador?")) {
+    if (confirm("¿Seguro que deseas borrar los datos locales de este navegador y restablecer los montos base?")) {
       localStorage.removeItem(STORAGE_KEY);
       estado = structuredClone(estadoInicial);
       renderizarTodo();
-      mostrarToast("Datos locales reiniciados.");
+      mostrarToast("Datos locales reiniciados con tus gastos fijos reales.");
     }
   }
 
@@ -1515,6 +1564,12 @@
   function renderizarFijosYMetas() {
     const mesActual = new Date().toISOString().slice(0, 7);
     const fijosEl = document.getElementById("listaFijos");
+    const totalFijosCRC = estado.fijos.reduce((acc, f) => acc + aColones(f.monto, f.moneda), 0);
+    const resumenEl = document.getElementById("resumenFijosTotal");
+    if (resumenEl) {
+      resumenEl.textContent = `Total mensual estimado equivalente: ${formatearMoneda(totalFijosCRC, "CRC")}`;
+    }
+
     if (!estado.fijos.length) {
       fijosEl.innerHTML = `<div style="text-align:center; padding:14px; color:var(--text-muted); font-size:0.85rem;">No tienes gastos fijos agregados.</div>`;
     } else {
@@ -1526,14 +1581,18 @@
               <div class="item-icon">${pagado ? "✅" : "📅"}</div>
               <div class="item-info">
                 <div class="item-title">${f.nombre}</div>
-                <div class="item-meta">Vence día ${f.dia} • ${pagado ? "Pagado este mes" : "Pendiente"}</div>
+                <div class="item-meta">Día ${f.dia} • ${pagado ? "Pagado este mes" : "Pendiente"}</div>
               </div>
             </div>
             <div class="item-right">
               <div class="item-amount">${formatearMoneda(f.monto, f.moneda)}</div>
-              <button class="btn btn-sm ${pagado ? "" : "btn-primary"}" style="margin-top:4px;" onclick="toggleFijoPagado('${f.id}')">
-                ${pagado ? "Desmarcar" : "Marcar Pagado"}
-              </button>
+              <div style="display:flex; gap:4px; justify-content:flex-end; margin-top:4px;">
+                <button class="btn btn-sm" style="padding:4px 8px; font-size:0.72rem;" onclick="editarMontoFijo('${f.id}')">Editar</button>
+                <button class="btn btn-sm ${pagado ? "" : "btn-primary"}" style="padding:4px 8px; font-size:0.72rem;" onclick="toggleFijoPagado('${f.id}')">
+                  ${pagado ? "Pagado ✓" : "Pagar"}
+                </button>
+                <button class="btn btn-danger btn-sm" style="padding:4px 7px; font-size:0.72rem;" onclick="eliminarFijo('${f.id}')">✕</button>
+              </div>
             </div>
           </div>
         `;
