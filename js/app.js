@@ -297,8 +297,18 @@ function mostrarModalConexion() {
   `);
 }
 
+function horaActualCR() {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "America/Costa_Rica",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  }).format(new Date());
+}
+
 function mostrarModalSaldo() {
   const c = db.config.cuenta || {};
+  const p = calcularPanoramaActual(db.config, db.getTodosMovimientos(), hoyISO());
   abrirModal(`
     <div class="section-title">
       <span>Actualizar saldo de Cuenta BAC</span>
@@ -306,12 +316,12 @@ function mostrarModalSaldo() {
     </div>
     <form id="form-saldo">
       <div class="form-row">
-        <label>Saldo en Colones (CRC)</label>
-        <input type="number" step="0.01" name="saldoCRC" value="${c.saldoCRC ?? 0}" required/>
+        <label>Saldo actual en Colones (CRC)</label>
+        <input type="number" step="0.01" name="saldoCRC" value="${Number(p.saldoActual.crc || 0).toFixed(2)}" required/>
       </div>
       <div class="form-row">
-        <label>Saldo en Dólares (USD)</label>
-        <input type="number" step="0.01" name="saldoUSD" value="${c.saldoUSD ?? 0}" required/>
+        <label>Saldo actual en Dólares (USD)</label>
+        <input type="number" step="0.01" name="saldoUSD" value="${Number(p.saldoActual.usd || 0).toFixed(2)}" required/>
       </div>
       <div class="form-row">
         <label>Fecha del saldo</label>
@@ -323,7 +333,59 @@ function mostrarModalSaldo() {
           Este saldo ya incluye los ingresos/pagos programados de esa fecha
         </label>
       </div>
-      <button type="submit" class="btn btn-primary">Guardar saldo</button>
+      <button type="submit" class="btn btn-primary">Guardar saldo BAC</button>
+    </form>
+  `);
+}
+
+function mostrarModalMultiMoney() {
+  const p = calcularPanoramaActual(db.config, db.getTodosMovimientos(), hoyISO());
+  abrirModal(`
+    <div class="section-title">
+      <span>🔒 Saldos de Bóveda MultiMoney</span>
+      <button class="btn btn-sm" data-action="cerrar-modal">✕</button>
+    </div>
+    <form id="form-multimoney">
+      <div class="form-row">
+        <label>Ahorrado en MultiMoney Colones (CRC)</label>
+        <input type="number" step="0.01" name="mmCRC" value="${Number(p.multimoneyActual?.crc || 0).toFixed(2)}" required/>
+      </div>
+      <div class="form-row">
+        <label>Ahorrado en MultiMoney Dólares (USD)</label>
+        <input type="number" step="0.01" name="mmUSD" value="${Number(p.multimoneyActual?.usd || 0).toFixed(2)}" required/>
+      </div>
+      <div style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">
+        Esta plata se mantiene aislada de tu disponible mensual para que no la toques. Los envíos nuevos desde BAC se sumarán acá automáticamente.
+      </div>
+      <button type="submit" class="btn btn-primary">Guardar MultiMoney</button>
+    </form>
+  `);
+}
+
+function mostrarModalAsociarFijo(mov) {
+  const fijos = (db.config.gastosFijos || []).filter((f) => f.medio === "cuenta");
+  abrirModal(`
+    <div class="section-title">
+      <span>Asociar SINPE a un Gasto Fijo</span>
+      <button class="btn btn-sm" data-action="cerrar-modal">✕</button>
+    </div>
+    <div style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">
+      <strong>${mov.comercio}</strong> (${mov.moneda === "USD" ? fmtUSD(mov.monto) : fmtCRC(mov.monto)}) ya rebajó tu saldo BAC. Elegí qué fijo pagaste para no volverlo a restar este mes:
+    </div>
+    <form id="form-asociar-fijo" data-id="${mov.id}" data-fecha="${mov.fecha}">
+      <div class="form-row">
+        <label>Gasto fijo correspondiente</label>
+        <select name="fijoId">
+          <option value="">— Ninguno (es un gasto normal) —</option>
+          ${fijos
+            .map(
+              (f) =>
+                `<option value="${f.id}" ${mov.fijoPagadoId === f.id ? "selected" : ""}>${f.nombre} (${f.moneda === "USD" ? fmtUSD(f.montoPorCobro || f.monto) : fmtCRC(f.montoPorCobro || f.monto)})</option>`
+            )
+            .join("")}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary">Guardar asociación</button>
     </form>
   `);
 }
@@ -608,6 +670,50 @@ function configurarEventosGlobales() {
     }
     if (action === "abrir-saldo") {
       mostrarModalSaldo();
+      return;
+    }
+    if (action === "abrir-multimoney") {
+      mostrarModalMultiMoney();
+      return;
+    }
+    if (action === "ir-a-traslados") {
+      state.grupoActivo = "cuentas";
+      state.vistaActiva = "traslados";
+      renderizarTodo();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    if (action === "asociar-fijo-mov") {
+      const mov = db
+        .getLedger(ymDeFecha(target.dataset.fecha))
+        .find((x) => x.id === target.dataset.id);
+      if (mov) mostrarModalAsociarFijo(mov);
+      return;
+    }
+    if (action === "pasar-a-multimoney") {
+      const mov = db
+        .getLedger(ymDeFecha(target.dataset.fecha))
+        .find((x) => x.id === target.dataset.id);
+      if (!mov) return;
+      const metaFondo = (db.config.metas || []).find((m) => m.saleDeCuenta);
+      let aplicaAMetaId = "";
+      if (metaFondo && mov.moneda === "CRC") {
+        const cuentaComoMeta = confirm(
+          `¿Este envío a MultiMoney cuenta para tu cuota quincenal de "${metaFondo.nombre}"?\n\nAceptar = Sí (no volver a restar esa cuota este mes)\nCancelar = No, es ahorro adicional`
+        );
+        if (cuentaComoMeta) aplicaAMetaId = metaFondo.id;
+      }
+      await db.agregarOActualizarMovimiento({
+        ...mov,
+        tipo: "traslado_multimoney",
+        direccionMM: "hacia_mm",
+        categoria: "Ahorro MultiMoney",
+        aplicaAMetaId,
+        requiereRevision: false,
+        motivoRevision: ""
+      });
+      renderizarTodo();
+      mostrarToast("Pasado a MultiMoney (descontado de BAC, sumado a tu ahorro)");
       return;
     }
     if (action === "editar-colchon") {
@@ -921,17 +1027,57 @@ function configurarEventosGlobales() {
 
     if (form.id === "form-saldo") {
       e.preventDefault();
+      const esHoy = form.fecha.value === hoyISO();
       db.config.cuenta = {
         ...(db.config.cuenta || {}),
         saldoCRC: Number(form.saldoCRC.value) || 0,
         saldoUSD: Number(form.saldoUSD.value) || 0,
         fechaActualizacion: form.fecha.value,
+        horaActualizacion: esHoy ? horaActualCR() : "23:59",
         incluyeEventosDeFecha: form.incluyeEventosDeFecha.checked
       };
       await db.guardarConfig(db.config);
       cerrarModal();
       renderizarTodo();
       mostrarToast("Saldo de cuenta BAC guardado");
+      return;
+    }
+
+    if (form.id === "form-multimoney") {
+      e.preventDefault();
+      db.config.multimoney = {
+        nombre: "MultiMoney (No tocar)",
+        saldoBaseCRC: Number(form.mmCRC.value) || 0,
+        saldoBaseUSD: Number(form.mmUSD.value) || 0,
+        fechaActualizacion: hoyISO(),
+        horaActualizacion: horaActualCR()
+      };
+      await db.guardarConfig(db.config);
+      cerrarModal();
+      renderizarTodo();
+      mostrarToast("Saldos de MultiMoney guardados");
+      return;
+    }
+
+    if (form.id === "form-asociar-fijo") {
+      e.preventDefault();
+      const movId = form.dataset.id;
+      const movFecha = form.dataset.fecha;
+      const fijoId = form.fijoId.value;
+      const fijoObj = (db.config.gastosFijos || []).find((f) => f.id === fijoId);
+      const mov = db.getLedger(ymDeFecha(movFecha)).find((x) => x.id === movId);
+      if (mov) {
+        await db.agregarOActualizarMovimiento({
+          ...mov,
+          fijoPagadoId: fijoId || "",
+          categoria: fijoObj ? fijoObj.categoria : mov.categoria,
+          requiereRevision: false,
+          motivoRevision: ""
+        });
+      }
+      cerrarModal();
+      renderizarTodo();
+      mostrarToast(fijoId ? "Asociado al gasto fijo (no se restará doble)" : "Asociación quitada");
       return;
     }
 
@@ -1062,16 +1208,43 @@ function configurarEventosGlobales() {
       const subtipo = form.subtipo.value;
       const montoBase = Number(form.montoBase.value) || 0;
       const tc = Number(form.tc.value) || 515;
+      const metaFondo = (db.config.metas || []).find((m) => m.saleDeCuenta);
+      const horaReg = form.fecha.value === hoyISO() ? horaActualCR() : "12:00";
+
       let registro = {
         id: `tras-${Date.now()}`,
         fecha: form.fecha.value,
-        hora: new Date().toTimeString().slice(0, 5),
+        hora: horaReg,
         comercio: form.nota.value.trim() || "Traslado entre cuentas propias",
         tipo: "traslado",
         reversado: false
       };
 
-      if (subtipo === "compra_usd") {
+      if (subtipo === "ahorro_mm_crc" || subtipo === "ahorro_mm_usd") {
+        const mon = subtipo === "ahorro_mm_usd" ? "USD" : "CRC";
+        registro = {
+          ...registro,
+          tipo: "traslado_multimoney",
+          direccionMM: "hacia_mm",
+          comercio: form.nota.value.trim() || `Ahorro hacia MultiMoney (${mon})`,
+          monto: montoBase,
+          moneda: mon,
+          categoria: "Ahorro MultiMoney",
+          aplicaAMetaId:
+            mon === "CRC" && form.aplicaAMeta?.checked && metaFondo ? metaFondo.id : ""
+        };
+      } else if (subtipo === "retiro_mm_crc" || subtipo === "retiro_mm_usd") {
+        const mon = subtipo === "retiro_mm_usd" ? "USD" : "CRC";
+        registro = {
+          ...registro,
+          tipo: "traslado_multimoney",
+          direccionMM: "desde_mm",
+          comercio: form.nota.value.trim() || `Retiro desde MultiMoney hacia BAC (${mon})`,
+          monto: montoBase,
+          moneda: mon,
+          categoria: "Retiro MultiMoney"
+        };
+      } else if (subtipo === "compra_usd") {
         registro = {
           ...registro,
           comercio: form.nota.value.trim() || "Compra USD desde BAC Colones",
@@ -1106,7 +1279,7 @@ function configurarEventosGlobales() {
       form.fecha.value = hoyISO();
       form.tc.value = tc.toFixed(2);
       renderizarTodo();
-      mostrarToast("Traslado registrado (no afecta gastos)");
+      mostrarToast("Operación guardada (actualiza saldos sin contar como gasto)");
     }
   });
 }

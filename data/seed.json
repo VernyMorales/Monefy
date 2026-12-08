@@ -8,6 +8,13 @@
       "saldoUSD": 0,
       "fechaActualizacion": "2026-12-02"
     },
+    "multimoney": {
+      "nombre": "MultiMoney (No tocar)",
+      "saldoBaseCRC": 0,
+      "saldoBaseUSD": 0,
+      "fechaActualizacion": "2026-12-08",
+      "horaActualizacion": "00:00"
+    },
     "colchon": {
       "montoCRC": 0,
       "etiqueta": "Colchón mínimo"

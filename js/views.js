@@ -95,13 +95,17 @@ export function renderResumen(p, config) {
 
       <div class="hero-grid">
         <div>
-          <div class="hero-stat-label">Saldo BAC hoy (${fmtFechaCorta(p.saldoActual.fechaBase)})</div>
+          <div class="hero-stat-label">Saldo BAC efectivo hoy</div>
           <div class="hero-stat-val">${fmtCRC(p.saldoActual.crc)} · ${fmtUSD(p.saldoActual.usd)}</div>
         </div>
         <div>
           <div class="hero-stat-label">Colchón objetivo (1 quincena)</div>
           <div class="hero-stat-val">${fmtCRC(colchon)}</div>
         </div>
+      </div>
+      <div style="margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.1); display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:#94a3b8;">
+        <span>🔒 MultiMoney (no tocar): <strong class="mono" style="color:#f8fafc;">${fmtCRC(p.multimoneyActual?.crc || 0)} · ${fmtUSD(p.multimoneyActual?.usd || 0)}</strong></span>
+        <button class="btn btn-sm" data-action="abrir-multimoney" style="background:rgba(255,255,255,0.1); color:#fff; border:none; min-height:26px; padding:3px 8px;">Editar</button>
       </div>
     </div>
 
@@ -391,7 +395,7 @@ export function renderMovimientos(config, todosMovimientos, filtros) {
   const pendientesRevision = todosMovimientos.filter((m) => m.requiereRevision);
 
   const filtrados = todosMovimientos.filter((m) => {
-    if (m.tipo === "traslado") return false;
+    if (m.tipo === "traslado" || m.tipo === "traslado_multimoney") return false;
     if (ym !== "todos" && ymDeFecha(m.fecha) !== ym) return false;
     if (tarjeta !== "todas" && m.ultimos4 !== tarjeta) return false;
     if (categoria !== "todas" && m.categoria !== categoria) return false;
@@ -441,7 +445,7 @@ export function renderMovimientos(config, todosMovimientos, filtros) {
                         `<option value="${esc(t.ultimos4)}" ${m.ultimos4 === t.ultimos4 ? "selected" : ""}>${esc(t.banco)} ••${esc(t.ultimos4)}</option>`
                     )
                     .join("")}
-                  <option value="CUENTA-BAC" ${m.ultimos4 === "CUENTA-BAC" ? "selected" : ""}>Cuenta BAC / Kash</option>
+                  <option value="CUENTA-BAC" ${m.ultimos4 === "CUENTA-BAC" ? "selected" : ""}>SINPE / Cuenta BAC</option>
                 </select>
                 <select data-action="cambiar-cat-mov" data-id="${esc(m.id)}" data-fecha="${esc(m.fecha)}">
                   ${(config.categorias || [])
@@ -451,6 +455,12 @@ export function renderMovimientos(config, todosMovimientos, filtros) {
                     )
                     .join("")}
                 </select>
+                ${
+                  m.ultimos4 === "CUENTA-BAC"
+                    ? `<button class="btn btn-sm" data-action="asociar-fijo-mov" data-id="${esc(m.id)}" data-fecha="${esc(m.fecha)}">Es pago de fijo</button>
+                       <button class="btn btn-sm btn-blue" data-action="pasar-a-multimoney" data-id="${esc(m.id)}" data-fecha="${esc(m.fecha)}">Pasar a MultiMoney</button>`
+                    : ""
+                }
                 <button class="btn btn-sm btn-primary" data-action="aprobar-mov" data-id="${esc(m.id)}" data-fecha="${esc(m.fecha)}">Confirmar</button>
               </div>
             </div>`
@@ -460,6 +470,7 @@ export function renderMovimientos(config, todosMovimientos, filtros) {
       </div>`
       : "";
 
+  const fijosMap = Object.fromEntries((config.gastosFijos || []).map((f) => [f.id, f.nombre]));
   const listaHTML = filtrados
     .map(
       (m) => `
@@ -468,11 +479,13 @@ export function renderMovimientos(config, todosMovimientos, filtros) {
           <div>
             <div class="mov-merchant">
               ${esc(m.comercio)}
+              ${m.esSinpe ? '<span class="badge badge-blue">SINPE</span>' : ""}
+              ${m.fijoPagadoId ? `<span class="badge badge-ok">Fijo: ${esc(fijosMap[m.fijoPagadoId] || "Cubierto")}</span>` : ""}
               ${m.reversado ? '<span class="badge badge-danger">Reversado</span>' : ""}
               ${m.tasa0Id ? '<span class="badge badge-blue">Pasado a Tasa 0</span>' : ""}
             </div>
             <div class="mov-meta mono">
-              ${fmtFechaCorta(m.fecha)} ${esc(m.hora || "")} · ${m.ultimos4 === "CUENTA-BAC" ? "Cuenta BAC" : `••${esc(m.ultimos4 || "????")}`}
+              ${fmtFechaCorta(m.fecha)} ${esc(m.hora || "")} · ${m.ultimos4 === "CUENTA-BAC" ? "SINPE / Cuenta BAC (rebajado)" : `••${esc(m.ultimos4 || "????")}`}
             </div>
           </div>
           <div class="mov-amount">${fmtMonto(m.monto, m.moneda)}</div>
@@ -489,6 +502,12 @@ export function renderMovimientos(config, todosMovimientos, filtros) {
           ${
             !m.tasa0Id && !m.reversado && m.ultimos4 !== "CUENTA-BAC"
               ? `<button class="btn btn-sm" data-action="convertir-tasa0" data-id="${esc(m.id)}" data-fecha="${esc(m.fecha)}">Pasar a Tasa 0</button>`
+              : ""
+          }
+          ${
+            !m.reversado && m.ultimos4 === "CUENTA-BAC"
+              ? `<button class="btn btn-sm" data-action="asociar-fijo-mov" data-id="${esc(m.id)}" data-fecha="${esc(m.fecha)}">${m.fijoPagadoId ? "Quitar de fijo" : "Es pago de fijo"}</button>
+                 <button class="btn btn-sm btn-blue" data-action="pasar-a-multimoney" data-id="${esc(m.id)}" data-fecha="${esc(m.fecha)}">Fue a MultiMoney</button>`
               : ""
           }
           <button class="btn btn-sm" data-action="toggle-reverso" data-id="${esc(m.id)}" data-fecha="${esc(m.fecha)}">
@@ -518,7 +537,7 @@ export function renderMovimientos(config, todosMovimientos, filtros) {
                 `<option value="${esc(t.ultimos4)}" ${tarjeta === t.ultimos4 ? "selected" : ""}>${esc(t.banco)} ••${esc(t.ultimos4)}</option>`
             )
             .join("")}
-          <option value="CUENTA-BAC" ${tarjeta === "CUENTA-BAC" ? "selected" : ""}>Cuenta BAC / Kash</option>
+          <option value="CUENTA-BAC" ${tarjeta === "CUENTA-BAC" ? "selected" : ""}>SINPE / Cuenta BAC</option>
         </select>
         <select data-action="filtro-cat">
           <option value="todas" ${categoria === "todas" ? "selected" : ""}>Todas las categorías</option>
@@ -616,7 +635,9 @@ export function renderCalendario(config, todosMovimientos, ymSeleccionado, diaSe
       ymDeFecha(m.fecha) === ymSeleccionado &&
       !m.reversado &&
       m.tipo !== "traslado" &&
+      m.tipo !== "traslado_multimoney" &&
       m.tipo !== "reverso_interes" &&
+      !m.fijoPagadoId &&
       !m.tasa0Id
     ) {
       const d = parseISO(m.fecha).getDate();
@@ -833,22 +854,49 @@ export function renderFijosYMetas(p, config) {
   return `
     <div class="card">
       <div class="section-title">
-        <span>Saldo de Cuenta BAC y Colchón</span>
-        <span class="badge mono">Actualizado: ${fmtFechaCorta(config.cuenta?.fechaActualizacion)}</span>
+        <span>Cuenta Operativa BAC y Colchón</span>
+        <span class="badge mono">Base: ${fmtFechaCorta(config.cuenta?.fechaActualizacion)} ${esc(config.cuenta?.horaActualizacion || "")}</span>
       </div>
       <div class="grid-2">
         <div class="stat-box">
-          <div class="stat-label">Cuenta BAC Colones</div>
-          <div class="stat-value">${fmtCRC(config.cuenta?.saldoCRC, true)}</div>
+          <div class="stat-label">BAC Colones (efectivo hoy)</div>
+          <div class="stat-value">${fmtCRC(p.saldoActual.crc, true)}</div>
         </div>
         <div class="stat-box">
-          <div class="stat-label">Cuenta BAC Dólares</div>
-          <div class="stat-value">${fmtUSD(config.cuenta?.saldoUSD)}</div>
+          <div class="stat-label">BAC Dólares (efectivo hoy)</div>
+          <div class="stat-value">${fmtUSD(p.saldoActual.usd)}</div>
         </div>
       </div>
+      <div style="font-size:11.5px; color:var(--text-muted); margin-top:6px;">
+        Descuenta automáticamente cualquier SINPE Móvil o envío a MultiMoney posterior a la fecha/hora de tu último saldo.
+      </div>
       <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
-        <button class="btn btn-primary btn-sm" data-action="abrir-saldo">Actualizar saldo hoy</button>
+        <button class="btn btn-primary btn-sm" data-action="abrir-saldo">Actualizar saldo BAC</button>
         <button class="btn btn-sm" data-action="editar-colchon">Editar colchón (${fmtCRC(config.colchon?.montoCRC)})</button>
+      </div>
+    </div>
+
+    <div class="card" style="border-color: var(--accent);">
+      <div class="section-title">
+        <span>🔒 Bóveda MultiMoney (No tocar)</span>
+        <span class="badge badge-ok">Aislada del presupuesto</span>
+      </div>
+      <div class="grid-2">
+        <div class="stat-box">
+          <div class="stat-label">MultiMoney Colones</div>
+          <div class="stat-value">${fmtCRC(p.multimoneyActual?.crc || 0, true)}</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">MultiMoney Dólares</div>
+          <div class="stat-value">${fmtUSD(p.multimoneyActual?.usd || 0)}</div>
+        </div>
+      </div>
+      <div style="font-size:11.5px; color:var(--text-muted); margin-top:6px;">
+        No se suma a tu disponible para gastar. Cuando pasás plata desde BAC en Traslados, baja BAC y sube acá.
+      </div>
+      <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm" data-action="abrir-multimoney">Editar saldos MultiMoney</button>
+        <button class="btn btn-blue btn-sm" data-action="ir-a-traslados">+ Pasar plata a MultiMoney</button>
       </div>
     </div>
 
@@ -892,7 +940,9 @@ export function renderFijosYMetas(p, config) {
  * 9. TRASLADOS
  */
 export function renderTraslados(todosMovimientos, tcVenta) {
-  const traslados = todosMovimientos.filter((m) => m.tipo === "traslado");
+  const traslados = todosMovimientos.filter(
+    (m) => m.tipo === "traslado" || m.tipo === "traslado_multimoney"
+  );
 
   const lista = traslados
     .map(
@@ -900,8 +950,15 @@ export function renderTraslados(todosMovimientos, tcVenta) {
       <div class="mov-row">
         <div class="mov-top">
           <div>
-            <div class="mov-merchant">${esc(t.comercio || "Traslado entre cuentas propias")}</div>
-            <div class="mov-meta mono">${fmtFechaCorta(t.fecha)} · No cuenta como gasto</div>
+            <div class="mov-merchant">
+              ${esc(t.comercio || "Traslado entre cuentas propias")}
+              ${
+                t.tipo === "traslado_multimoney"
+                  ? `<span class="badge ${t.direccionMM === "desde_mm" ? "badge-warn" : "badge-ok"}">${t.direccionMM === "desde_mm" ? "Retiro MultiMoney → BAC" : "Ahorro BAC → MultiMoney"}</span>`
+                  : ""
+              }
+            </div>
+            <div class="mov-meta mono">${fmtFechaCorta(t.fecha)} ${esc(t.hora || "")} · No cuenta como gasto</div>
           </div>
           <div class="mov-amount">
             ${
@@ -921,17 +978,20 @@ export function renderTraslados(todosMovimientos, tcVenta) {
   return `
     <div class="card">
       <div class="section-title">
-        <span>Registrar traslado / compra de dólares</span>
+        <span>Registrar ahorro MultiMoney o cambio de moneda</span>
         <span class="badge mono">No es gasto</span>
       </div>
       <form id="form-traslado">
         <div class="grid-2">
           <div class="form-row">
-            <label>Tipo de traslado</label>
+            <label>Operación</label>
             <select name="subtipo">
+              <option value="ahorro_mm_crc">Ahorro: BAC → MultiMoney (CRC)</option>
+              <option value="ahorro_mm_usd">Ahorro: BAC → MultiMoney (USD)</option>
               <option value="compra_usd">Compra dólares (BAC CRC → BAC USD)</option>
               <option value="venta_usd">Venta dólares (BAC USD → BAC CRC)</option>
-              <option value="misma_moneda">Entre cuentas misma moneda (informativo)</option>
+              <option value="retiro_mm_crc">Retiro emergencia: MultiMoney → BAC (CRC)</option>
+              <option value="retiro_mm_usd">Retiro emergencia: MultiMoney → BAC (USD)</option>
             </select>
           </div>
           <div class="form-row">
@@ -941,19 +1001,25 @@ export function renderTraslados(todosMovimientos, tcVenta) {
         </div>
         <div class="grid-2">
           <div class="form-row">
-            <label>Monto en USD (o monto trasladado)</label>
-            <input type="number" step="0.01" name="montoBase" placeholder="Ej. 180.57" required/>
+            <label>Monto (en la moneda elegida o USD a comprar)</label>
+            <input type="number" step="0.01" name="montoBase" placeholder="Ej. 100000" required/>
           </div>
           <div class="form-row">
-            <label>Tipo de cambio aplicado</label>
+            <label>Tipo de cambio (solo para compra/venta USD)</label>
             <input type="number" step="0.01" name="tc" value="${tcVenta.toFixed(2)}" required/>
           </div>
         </div>
         <div class="form-row">
-          <label>Nota / detalle</label>
-          <input type="text" name="nota" placeholder="Ej. Compra USD para corte DAVIbank"/>
+          <label style="display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" name="aplicaAMeta" style="width:18px; min-height:18px;" checked/>
+            Si es ahorro a MultiMoney CRC, descontarlo de mi cuota quincenal del Fondo de ahorro
+          </label>
         </div>
-        <button type="submit" class="btn btn-primary">Guardar traslado</button>
+        <div class="form-row">
+          <label>Nota / detalle</label>
+          <input type="text" name="nota" placeholder="Ej. Cuota ahorro quincena"/>
+        </div>
+        <button type="submit" class="btn btn-primary">Guardar operación</button>
       </form>
     </div>
 

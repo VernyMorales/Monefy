@@ -224,22 +224,36 @@ function fijosPendientesTarjetaAntesDeCorte(gastosFijos, ultimos4, hoy, fechaFin
   return { crc, usd };
 }
 
+function esPosteriorAMarcaTiempo(movFecha, movHora, baseFecha, baseHora) {
+  const fBase = baseFecha || "1970-01-01";
+  // Si el saldo se guardó sin hora (ej. semilla inicial "2026-12-02"), asumimos fin de ese día ("23:59")
+  const hBase = baseHora || "23:59";
+  const hMov = movHora || "23:59";
+  return `${movFecha} ${hMov}` > `${fBase} ${hBase}`;
+}
+
 /**
- * Calcula el saldo efectivo actual en cuenta (ajustando movimientos de débito/SINPE/traslados
- * ocurridos DESPUÉS de la fecha en que se actualizó manualmente el saldo).
+ * Calcula el saldo efectivo actual en Cuenta BAC (descontando de inmediato SINPE Móvil,
+ * débitos y envíos hacia MultiMoney ocurridos después de actualizar manualmente el saldo).
  */
 export function calcularSaldoActualCuenta(config, todosMovimientos) {
   const fechaBase = config.cuenta?.fechaActualizacion || "1970-01-01";
+  const horaBase = config.cuenta?.horaActualizacion || "";
   let crc = Number(config.cuenta?.saldoCRC) || 0;
   let usd = Number(config.cuenta?.saldoUSD) || 0;
 
   todosMovimientos.forEach((m) => {
-    if (m.reversado || m.fecha <= fechaBase) return;
-    if (m.tipo === "debito_cuenta" || m.medio === "cuenta") {
+    if (m.reversado || !esPosteriorAMarcaTiempo(m.fecha, m.hora, fechaBase, horaBase)) return;
+
+    if (m.tipo === "traslado_multimoney") {
+      // BAC -> MultiMoney resta de BAC; MultiMoney -> BAC suma a BAC
+      const factor = m.direccionMM === "desde_mm" ? 1 : -1;
+      if (m.moneda === "USD") usd += factor * (Number(m.monto) || 0);
+      else crc += factor * (Number(m.monto) || 0);
+    } else if (m.tipo === "debito_cuenta" || m.medio === "cuenta") {
       if (m.moneda === "USD") usd -= Number(m.monto) || 0;
       else crc -= Number(m.monto) || 0;
     } else if (m.tipo === "traslado") {
-      // Un traslado CRC -> USD o USD -> CRC entre cuentas propias
       if (m.origenMoneda === "CRC" && m.destinoMoneda === "USD") {
         crc -= Number(m.montoOrigen) || 0;
         usd += Number(m.montoDestino) || 0;
@@ -250,7 +264,29 @@ export function calcularSaldoActualCuenta(config, todosMovimientos) {
     }
   });
 
-  return { crc, usd, fechaBase };
+  return { crc, usd, fechaBase, horaBase };
+}
+
+/**
+ * Calcula el saldo aislado de la bóveda MultiMoney ("No tocar", en CRC y USD).
+ * Nunca se mezcla con la liquidez operativa de BAC.
+ */
+export function calcularSaldoMultiMoney(config, todosMovimientos) {
+  const mm = config.multimoney || {};
+  const fechaBase = mm.fechaActualizacion || "1970-01-01";
+  const horaBase = mm.horaActualizacion || "00:00";
+  let crc = Number(mm.saldoBaseCRC) || 0;
+  let usd = Number(mm.saldoBaseUSD) || 0;
+
+  todosMovimientos.forEach((m) => {
+    if (m.reversado || m.tipo !== "traslado_multimoney") return;
+    if (!esPosteriorAMarcaTiempo(m.fecha, m.hora, fechaBase, horaBase)) return;
+    const factor = m.direccionMM === "desde_mm" ? -1 : 1;
+    if (m.moneda === "USD") usd += factor * (Number(m.monto) || 0);
+    else crc += factor * (Number(m.monto) || 0);
+  });
+
+  return { crc, usd, fechaBase, horaBase };
 }
 
 /**
@@ -290,12 +326,14 @@ export function calcularPanoramaActual(config, todosMovimientos, hoy = hoyISO())
     .map((t) => calcularTarjeta(t, config, todosMovimientos, hoy));
 
   const saldoActual = calcularSaldoActualCuenta(config, todosMovimientos);
+  const multimoneyActual = calcularSaldoMultiMoney(config, todosMovimientos);
   const fechaInicioSim = obtenerFechaCorteSimulacion(config, hoy);
 
   // Simular desde la fecha del último saldo registrado hasta fin de mes
   const simMes = simularPeriodo({
     config,
     tarjetasCalculadas: tarjetas,
+    todosMovimientos,
     saldoInicialCRC: saldoActual.crc,
     saldoInicialUSD: saldoActual.usd,
     fechaDesdeExclusiva: fechaInicioSim,
@@ -366,6 +404,7 @@ export function calcularPanoramaActual(config, todosMovimientos, hoy = hoyISO())
     finDeMes,
     tcVenta,
     saldoActual,
+    multimoneyActual,
     tarjetas,
     simMes,
     pagosCorteActualMesSiguienteCRC,
@@ -392,6 +431,7 @@ export function calcularPanoramaActual(config, todosMovimientos, hoy = hoyISO())
 export function simularPeriodo({
   config,
   tarjetasCalculadas,
+  todosMovimientos = [],
   saldoInicialCRC,
   saldoInicialUSD,
   fechaDesdeExclusiva,
@@ -401,6 +441,26 @@ export function simularPeriodo({
 }) {
   let crc = saldoInicialCRC;
   let usd = saldoInicialUSD;
+
+  // Crédito de fijos y metas ya pagados/transferidos por SINPE después del último saldo (para no restarlos dos veces)
+  const fechaBaseSaldo = config.cuenta?.fechaActualizacion || "1970-01-01";
+  const horaBaseSaldo = config.cuenta?.horaActualizacion || "";
+  const creditoFijoPagado = {};
+  const creditoMetaPagada = {};
+  (todosMovimientos || []).forEach((m) => {
+    if (m.reversado || !esPosteriorAMarcaTiempo(m.fecha, m.hora, fechaBaseSaldo, horaBaseSaldo)) {
+      return;
+    }
+    const ymM = ymDeFecha(m.fecha);
+    if (m.fijoPagadoId) {
+      const k = `${ymM}_${m.fijoPagadoId}`;
+      creditoFijoPagado[k] = (creditoFijoPagado[k] || 0) + (Number(m.monto) || 0);
+    }
+    if (m.tipo === "traslado_multimoney" && m.direccionMM !== "desde_mm" && m.aplicaAMetaId) {
+      const k = `${ymM}_${m.aplicaAMetaId}`;
+      creditoMetaPagada[k] = (creditoMetaPagada[k] || 0) + (Number(m.monto) || 0);
+    }
+  });
 
   let totalIngresosCRC = 0;
   let totalPagosTarjetasCRC = 0;
@@ -565,7 +625,12 @@ export function simularPeriodo({
       if (f.medio !== "cuenta") return;
       const diasCobro = (f.dias || []).map((d) => Math.min(Number(d), uDiaMes));
       if (diasCobro.includes(dia)) {
-        const cobro = Number(f.montoPorCobro || f.monto) || 0;
+        const cobroBase = Number(f.montoPorCobro || f.monto) || 0;
+        const kCred = `${ym}_${f.id}`;
+        const yaCubierto = Math.min(cobroBase, creditoFijoPagado[kCred] || 0);
+        creditoFijoPagado[kCred] = Math.max(0, (creditoFijoPagado[kCred] || 0) - yaCubierto);
+        const cobro = cobroBase - yaCubierto;
+        if (cobro <= 0.009) return;
         if (f.moneda === "USD") {
           totalFijosCuentaUSD += cobro;
           totalSalidasUSD += cobro;
@@ -636,7 +701,12 @@ export function simularPeriodo({
         return Math.min(num, uDiaMes);
       });
       if (diasMeta.includes(dia)) {
-        const cuota = Number(meta.cuotaPorEvento || meta.cuotaMensual) || 0;
+        const cuotaBase = Number(meta.cuotaPorEvento || meta.cuotaMensual) || 0;
+        const kMeta = `${ym}_${meta.id}`;
+        const yaAhorrado = Math.min(cuotaBase, creditoMetaPagada[kMeta] || 0);
+        creditoMetaPagada[kMeta] = Math.max(0, (creditoMetaPagada[kMeta] || 0) - yaAhorrado);
+        const cuota = cuotaBase - yaAhorrado;
+        if (cuota <= 0.009) return;
         if (crc >= cuota) {
           crc -= cuota;
           totalMetasCRC += cuota;
@@ -729,6 +799,7 @@ export function calcularFuturoPenultimoDia(
       resumenMes = simularPeriodo({
         config,
         tarjetasCalculadas: tarjetas,
+        todosMovimientos,
         saldoInicialCRC: crcCarry,
         saldoInicialUSD: usdCarry,
         fechaDesdeExclusiva: fechaCursor,
@@ -750,6 +821,7 @@ export function calcularFuturoPenultimoDia(
       const simUltimo = simularPeriodo({
         config,
         tarjetasCalculadas: tarjetas,
+        todosMovimientos,
         saldoInicialCRC: crcCarry,
         saldoInicialUSD: usdCarry,
         fechaDesdeExclusiva: fechaCursor,
@@ -834,7 +906,9 @@ export function calcularEstadoCategorias(config, todosMovimientos, ymSeleccionad
           m.categoria === cat &&
           !m.reversado &&
           m.tipo !== "traslado" &&
+          m.tipo !== "traslado_multimoney" &&
           m.tipo !== "reverso_interes" &&
+          !m.fijoPagadoId &&
           !m.tasa0Id
       );
       if (movsPrev.length > 0) {
@@ -934,7 +1008,9 @@ export function calcularResumenAnual(config, todosMovimientos, anio) {
         ymDeFecha(mov.fecha) === ym &&
         !mov.reversado &&
         mov.tipo !== "traslado" &&
+        mov.tipo !== "traslado_multimoney" &&
         mov.tipo !== "reverso_interes" &&
+        !mov.fijoPagadoId &&
         !mov.tasa0Id
       ) {
         if (mov.moneda === "USD") comprasUSD += Number(mov.monto) || 0;
@@ -1054,7 +1130,14 @@ export function generarAlertas({
   const promsCat = {};
   const conteosCat = {};
   todosMovimientos.forEach((m) => {
-    if (m.reversado || m.tipo === "traslado" || m.tipo === "reverso_interes") return;
+    if (
+      m.reversado ||
+      m.tipo === "traslado" ||
+      m.tipo === "traslado_multimoney" ||
+      m.tipo === "reverso_interes"
+    ) {
+      return;
+    }
     const k = `${m.categoria}_${m.moneda}`;
     promsCat[k] = (promsCat[k] || 0) + (Number(m.monto) || 0);
     conteosCat[k] = (conteosCat[k] || 0) + 1;
@@ -1108,6 +1191,7 @@ export function generarAlertas({
       m.fecha <= hoy &&
       !m.reversado &&
       m.tipo !== "traslado" &&
+      m.tipo !== "traslado_multimoney" &&
       m.tipo !== "reverso_interes"
     ) {
       semCant++;

@@ -371,12 +371,14 @@ export class MonefyDB {
       const lista = this.getLedger(ym);
       if (lista.some((x) => x.id === raw.id)) continue;
 
-      const cat = this.categorizarSegunReglas(raw.comercio);
+      const esMM = Boolean(raw.esMultiMoney);
+      const cat = esMM ? "Ahorro MultiMoney" : this.categorizarSegunReglas(raw.comercio);
       let ult4 = raw.ultimos4 || "";
       if (!ult4 && raw.banco === "BAC") ult4 = "9842";
 
       const umbral = raw.moneda === "USD" ? 250 : 150000;
-      const requiereRevision = !ult4 || !cat || Number(raw.monto) >= umbral;
+      const requiereRevision =
+        !esMM && (Boolean(raw.sinDescripcion) || !ult4 || !cat || Number(raw.monto) >= umbral);
 
       lista.push({
         id: raw.id,
@@ -389,16 +391,22 @@ export class MonefyDB {
         monto: Number(raw.monto) || 0,
         moneda: raw.moneda || "CRC",
         categoria: cat || "Otros",
-        tipo: "compra_tc",
+        tipo: esMM
+          ? "traslado_multimoney"
+          : (raw.medio === "cuenta" ? "debito_cuenta" : "compra_tc"),
+        direccionMM: esMM ? "hacia_mm" : "",
+        esSinpe: Boolean(raw.esSinpe),
         reversado: false,
         requiereRevision,
-        motivoRevision: !ult4
-          ? "Elegí si fue tarjeta 6461 o 5481"
-          : Number(raw.monto) >= umbral
-            ? "Monto grande: confirmá categoría"
-            : !cat
-              ? "Comercio nuevo: confirmá categoría"
-              : "",
+        motivoRevision: raw.sinDescripcion
+          ? "SINPE sin descripción: elegí categoría, fijo o MultiMoney"
+          : !ult4
+            ? "Elegí si fue tarjeta 6461 o 5481"
+            : Number(raw.monto) >= umbral
+              ? "Monto grande: confirmá categoría"
+              : !cat
+                ? "Comercio nuevo: confirmá categoría"
+                : "",
         origen: "gmail"
       });
       mesesTocados.add(ym);
