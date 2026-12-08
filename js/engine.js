@@ -312,6 +312,60 @@ export function obtenerFechaCorteSimulacion(config, hoy) {
   return hoy;
 }
 
+export function detectarIngresosPorAcreditar(config, fechaDesdeExclusiva, hoy) {
+  const pendientes = [];
+  if (fechaDesdeExclusiva >= hoy) return pendientes;
+
+  const cursor = parseISO(sumarDias(fechaDesdeExclusiva, 1));
+  const fin = parseISO(hoy);
+  const cacheSal = {};
+
+  while (cursor <= fin) {
+    const iso = toISO(cursor);
+    const anio = cursor.getFullYear();
+    const mes = cursor.getMonth() + 1;
+    const dia = cursor.getDate();
+    const ym = `${anio}-${String(mes).padStart(2, "0")}`;
+
+    if (!cacheSal[ym]) cacheSal[ym] = fechasSalarioEnMes(anio, mes);
+
+    cacheSal[ym].forEach((fSal, idx) => {
+      const clave = `${ym}-Q${idx + 1}`;
+      const neto = Number(config.ingresos?.salario?.netoQuincenal) || 0;
+      if (fSal === iso && neto > 0 && !config.ingresos?.salario?.acreditados?.[clave]) {
+        pendientes.push({
+          tipo: "salario",
+          clave,
+          etiqueta: `${config.ingresos?.salario?.nombre || "Salario"} (Q${idx + 1})`,
+          fecha: iso,
+          monto: neto
+        });
+      }
+    });
+
+    const ag = config.ingresos?.aguinaldo;
+    if (
+      ag?.activo &&
+      mes === Number(ag.mes) &&
+      dia === Number(ag.dia) &&
+      !ag.recibidoPorAnio?.[String(anio)] &&
+      Number(ag.monto) > 0
+    ) {
+      pendientes.push({
+        tipo: "aguinaldo",
+        clave: String(anio),
+        etiqueta: "Aguinaldo",
+        fecha: iso,
+        monto: Number(ag.monto)
+      });
+    }
+
+    cursor.setDate(cursor.getDate() + 1);
+  }
+
+  return pendientes;
+}
+
 /**
  * Calcula todo el panorama del mes actual + alertas + meta de tarjetas al día + dólares por comprar.
  */
@@ -328,6 +382,7 @@ export function calcularPanoramaActual(config, todosMovimientos, hoy = hoyISO())
   const saldoActual = calcularSaldoActualCuenta(config, todosMovimientos);
   const multimoneyActual = calcularSaldoMultiMoney(config, todosMovimientos);
   const fechaInicioSim = obtenerFechaCorteSimulacion(config, hoy);
+  const ingresosPorAcreditar = detectarIngresosPorAcreditar(config, fechaInicioSim, hoy);
 
   // Simular desde la fecha del último saldo registrado hasta fin de mes
   const simMes = simularPeriodo({
@@ -405,6 +460,7 @@ export function calcularPanoramaActual(config, todosMovimientos, hoy = hoyISO())
     tcVenta,
     saldoActual,
     multimoneyActual,
+    ingresosPorAcreditar,
     tarjetas,
     simMes,
     pagosCorteActualMesSiguienteCRC,
@@ -551,7 +607,8 @@ export function simularPeriodo({
     // A) INGRESOS DEL DÍA
     // 1. Quincenas de salario (15 y último día hábil anterior)
     cacheSalariosMes[ym].forEach((fSal, idx) => {
-      if (fSal === iso) {
+      const claveSal = `${ym}-Q${idx + 1}`;
+      if (fSal === iso && !config.ingresos?.salario?.acreditados?.[claveSal]) {
         const neto = Number(config.ingresos?.salario?.netoQuincenal) || 0;
         crc += neto;
         totalIngresosCRC += neto;

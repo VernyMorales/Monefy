@@ -34,6 +34,43 @@ export function renderResumen(p, config) {
   const colchon = Number(config.colchon?.montoCRC) || 975000;
   const libreBajoColchon = p.saldoLibreTrasCortesActualesCRC < colchon;
 
+  const acreditacionesHTML = (p.ingresosPorAcreditar || [])
+    .map(
+      (ing) => `
+      <div class="card" style="border-color: var(--accent); background: var(--accent-soft);">
+        <div class="section-title" style="margin-bottom:4px;">
+          <span>💰 ¿Ya cayó ${esc(ing.etiqueta)}?</span>
+          <span class="badge badge-ok mono">${fmtFechaCorta(ing.fecha)}</span>
+        </div>
+        <div style="font-size:12.5px; color:var(--text-muted); margin-bottom:10px;">
+          Acreditalo con un toque a tu saldo BAC actual sin perder el rebajo de tus SINPEs ni duplicarlo en la proyección:
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button
+            class="btn btn-primary btn-sm"
+            data-action="acreditar-ingreso"
+            data-tipo="${esc(ing.tipo)}"
+            data-clave="${esc(ing.clave)}"
+            data-etiqueta="${esc(ing.etiqueta)}"
+            data-monto="${ing.monto}"
+          >
+            ✓ Acreditar +${fmtCRC(ing.monto)}
+          </button>
+          <button
+            class="btn btn-sm"
+            data-action="acreditar-ingreso-otro"
+            data-tipo="${esc(ing.tipo)}"
+            data-clave="${esc(ing.clave)}"
+            data-etiqueta="${esc(ing.etiqueta)}"
+            data-monto="${ing.monto}"
+          >
+            Otro monto
+          </button>
+        </div>
+      </div>`
+    )
+    .join("");
+
   const usdBanner =
     p.dolaresPorComprar > 0.009
       ? `
@@ -108,6 +145,8 @@ export function renderResumen(p, config) {
         <button class="btn btn-sm" data-action="abrir-multimoney" style="background:rgba(255,255,255,0.1); color:#fff; border:none; min-height:26px; padding:3px 8px;">Editar</button>
       </div>
     </div>
+
+    ${acreditacionesHTML}
 
     ${usdBanner}
 

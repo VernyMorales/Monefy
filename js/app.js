@@ -672,6 +672,41 @@ function configurarEventosGlobales() {
       mostrarModalSaldo();
       return;
     }
+    if (action === "acreditar-ingreso" || action === "acreditar-ingreso-otro") {
+      const tipo = target.dataset.tipo;
+      const clave = target.dataset.clave;
+      const etiqueta = target.dataset.etiqueta || "Ingreso";
+      let montoFinal = Number(target.dataset.monto) || 0;
+
+      if (action === "acreditar-ingreso-otro") {
+        const resp = prompt(`Monto exacto depositado de ${etiqueta} (CRC):`, String(montoFinal));
+        if (resp === null || isNaN(Number(resp)) || Number(resp) <= 0) return;
+        montoFinal = Number(resp);
+      }
+
+      // Sumar al saldo base de BAC sin mover fechaActualizacion para conservar intactos los SINPEs descontados
+      db.config.cuenta = {
+        ...(db.config.cuenta || {}),
+        saldoCRC: (Number(db.config.cuenta?.saldoCRC) || 0) + montoFinal
+      };
+
+      if (tipo === "aguinaldo") {
+        db.config.ingresos.aguinaldo.recibidoPorAnio = {
+          ...(db.config.ingresos.aguinaldo.recibidoPorAnio || {}),
+          [clave]: { acreditado: true, monto: montoFinal, fecha: hoyISO() }
+        };
+      } else if (tipo === "salario") {
+        db.config.ingresos.salario.acreditados = {
+          ...(db.config.ingresos.salario.acreditados || {}),
+          [clave]: { acreditado: true, monto: montoFinal, fecha: hoyISO() }
+        };
+      }
+
+      await db.guardarConfig(db.config);
+      renderizarTodo();
+      mostrarToast(`${etiqueta} (+${fmtCRC(montoFinal)}) sumado a tu saldo BAC`);
+      return;
+    }
     if (action === "abrir-multimoney") {
       mostrarModalMultiMoney();
       return;
