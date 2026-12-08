@@ -1,4 +1,4 @@
-const CACHE_NAME = "monefy-pwa-v2";
+const CACHE_NAME = "monefy-pwa-v3";
 const ASSETS = [
   "./",
   "./index.html",

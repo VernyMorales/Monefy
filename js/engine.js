@@ -264,6 +264,18 @@ export function fechasSalarioEnMes(anio, mes1a12) {
   return [q1, q2];
 }
 
+export function obtenerFechaCorteSimulacion(config, hoy) {
+  const fechaSaldo = config.cuenta?.fechaActualizacion || hoy;
+  if (fechaSaldo < hoy) {
+    // El saldo guardado es anterior a hoy: todo lo programado después de esa fecha (incluido hoy) sigue pendiente de reflejarse
+    return fechaSaldo;
+  }
+  if (fechaSaldo === hoy && config.cuenta?.incluyeEventosDeFecha === false) {
+    return sumarDias(hoy, -1);
+  }
+  return hoy;
+}
+
 /**
  * Calcula todo el panorama del mes actual + alertas + meta de tarjetas al día + dólares por comprar.
  */
@@ -278,14 +290,15 @@ export function calcularPanoramaActual(config, todosMovimientos, hoy = hoyISO())
     .map((t) => calcularTarjeta(t, config, todosMovimientos, hoy));
 
   const saldoActual = calcularSaldoActualCuenta(config, todosMovimientos);
+  const fechaInicioSim = obtenerFechaCorteSimulacion(config, hoy);
 
-  // Simular desde mañana hasta fin de mes para el cierre del mes actual
+  // Simular desde la fecha del último saldo registrado hasta fin de mes
   const simMes = simularPeriodo({
     config,
     tarjetasCalculadas: tarjetas,
     saldoInicialCRC: saldoActual.crc,
     saldoInicialUSD: saldoActual.usd,
-    fechaDesdeExclusiva: hoy,
+    fechaDesdeExclusiva: fechaInicioSim,
     fechaHastaInclusiva: finDeMes,
     tcVenta,
     gastoVariableMensualExtraCRC: 0
@@ -701,7 +714,7 @@ export function calcularFuturoPenultimoDia(
   let ymCursor = ymDeFecha(hoy);
   let crcCarry = saldoHoy.crc;
   let usdCarry = saldoHoy.usd;
-  let fechaCursor = hoy;
+  let fechaCursor = obtenerFechaCorteSimulacion(config, hoy);
 
   for (let i = 0; i < meses; i++) {
     const [anio, mes] = ymCursor.split("-").map(Number);

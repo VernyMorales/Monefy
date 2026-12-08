@@ -317,6 +317,12 @@ function mostrarModalSaldo() {
         <label>Fecha del saldo</label>
         <input type="date" name="fecha" value="${hoyISO()}" required/>
       </div>
+      <div class="form-row">
+        <label style="display:flex; align-items:center; gap:8px;">
+          <input type="checkbox" name="incluyeEventosDeFecha" style="width:18px; min-height:18px;" ${c.incluyeEventosDeFecha !== false ? "checked" : ""}/>
+          Este saldo ya incluye los ingresos/pagos programados de esa fecha
+        </label>
+      </div>
       <button type="submit" class="btn btn-primary">Guardar saldo</button>
     </form>
   `);
@@ -919,7 +925,8 @@ function configurarEventosGlobales() {
         ...(db.config.cuenta || {}),
         saldoCRC: Number(form.saldoCRC.value) || 0,
         saldoUSD: Number(form.saldoUSD.value) || 0,
-        fechaActualizacion: form.fecha.value
+        fechaActualizacion: form.fecha.value,
+        incluyeEventosDeFecha: form.incluyeEventosDeFecha.checked
       };
       await db.guardarConfig(db.config);
       cerrarModal();
