@@ -684,10 +684,12 @@ function configurarEventosGlobales() {
         montoFinal = Number(resp);
       }
 
-      // Sumar al saldo base de BAC sin mover fechaActualizacion para conservar intactos los SINPEs descontados
+      // Sumar al saldo base de BAC sin mover fechaActualizacion (para conservar intactos los SINPEs descontados),
+      // pero actualizando ultimaConfirmacion para apagar la alerta de saldo desactualizado
       db.config.cuenta = {
         ...(db.config.cuenta || {}),
-        saldoCRC: (Number(db.config.cuenta?.saldoCRC) || 0) + montoFinal
+        saldoCRC: (Number(db.config.cuenta?.saldoCRC) || 0) + montoFinal,
+        ultimaConfirmacion: hoyISO()
       };
 
       if (tipo === "aguinaldo") {
@@ -1068,6 +1070,7 @@ function configurarEventosGlobales() {
         saldoCRC: Number(form.saldoCRC.value) || 0,
         saldoUSD: Number(form.saldoUSD.value) || 0,
         fechaActualizacion: form.fecha.value,
+        ultimaConfirmacion: form.fecha.value,
         horaActualizacion: esHoy ? horaActualCR() : "23:59",
         incluyeEventosDeFecha: form.incluyeEventosDeFecha.checked
       };

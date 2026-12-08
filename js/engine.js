@@ -1140,14 +1140,23 @@ export function generarAlertas({
   const alertas = [];
   const ymHoy = ymDeFecha(hoy);
 
-  // 1. El saldo tiene más de 3 días sin actualizar
-  const diasSinSaldo = diferenciaDias(config.cuenta?.fechaActualizacion || hoy, hoy);
+  // 1. El saldo tiene más de 3 días sin actualizar (considera tanto edición manual como acreditaciones de 1 toque)
+  let ultimaFechaSaldo =
+    config.cuenta?.ultimaConfirmacion || config.cuenta?.fechaActualizacion || hoy;
+  Object.values(config.ingresos?.aguinaldo?.recibidoPorAnio || {}).forEach((r) => {
+    if (r?.fecha && r.fecha > ultimaFechaSaldo) ultimaFechaSaldo = r.fecha;
+  });
+  Object.values(config.ingresos?.salario?.acreditados || {}).forEach((r) => {
+    if (r?.fecha && r.fecha > ultimaFechaSaldo) ultimaFechaSaldo = r.fecha;
+  });
+
+  const diasSinSaldo = diferenciaDias(ultimaFechaSaldo, hoy);
   if (diasSinSaldo > 3) {
     alertas.push({
       id: "saldo-viejo",
       nivel: "warn",
       titulo: `Saldo con ${diasSinSaldo} días sin actualizar`,
-      detalle: `Última actualización: ${fmtFechaCorta(config.cuenta?.fechaActualizacion)}. Actualizalo en Cuentas para mantener la proyección exacta.`
+      detalle: `Última actualización: ${fmtFechaCorta(ultimaFechaSaldo)}. Actualizalo en Cuentas para mantener la proyección exacta.`
     });
   }
 
