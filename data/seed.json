@@ -1,0 +1,82 @@
+{
+  "config/main": {
+    "version": 1,
+    "cuenta": {
+      "banco": "Banco",
+      "nombre": "Cuenta Principal",
+      "saldoCRC": 0,
+      "saldoUSD": 0,
+      "fechaActualizacion": "2026-12-02"
+    },
+    "colchon": {
+      "montoCRC": 0,
+      "etiqueta": "Colchón mínimo"
+    },
+    "tipoCambio": {
+      "venta": 515.0,
+      "actualizadoEn": "2026-12-02"
+    },
+    "tarjetas": [],
+    "ingresos": {
+      "salario": {
+        "nombre": "Salario",
+        "brutoMensual": 0,
+        "netoQuincenal": 0,
+        "moneda": "CRC",
+        "diasPago": [15, "ultimo"],
+        "reglaFinSemana": "habil_anterior"
+      },
+      "aguinaldo": {
+        "activo": false,
+        "monto": 0,
+        "moneda": "CRC",
+        "mes": 12,
+        "dia": 8,
+        "recibidoPorAnio": {}
+      },
+      "variables": {
+        "nombre": "Ingreso extra",
+        "montoSugerido": 0,
+        "moneda": "CRC",
+        "diaEstimado": 5,
+        "registrosMensuales": {}
+      }
+    },
+    "gastosFijos": [],
+    "tasaCero": [],
+    "metas": [],
+    "categorias": [
+      "Comida y súper",
+      "Restaurantes y salidas",
+      "Transporte",
+      "Salud",
+      "Hogar y servicios",
+      "Compras y ropa",
+      "Suscripciones y seguros",
+      "Entretenimiento",
+      "Viajes",
+      "Otros"
+    ],
+    "limitesCategoria": {},
+    "reglasCategoria": {
+      "AUTOMERCADO": "Comida y súper",
+      "AUTO MERCADO": "Comida y súper",
+      "MAS X MENOS": "Comida y súper",
+      "WALMART": "Comida y súper",
+      "PRICESMART": "Comida y súper",
+      "PALI": "Comida y súper",
+      "UBER EATS": "Restaurantes y salidas",
+      "PEDIDOSYA": "Restaurantes y salidas",
+      "UBER": "Transporte",
+      "SPOTIFY": "Suscripciones y seguros",
+      "GOOGLE": "Suscripciones y seguros"
+    },
+    "tareaDiaria": {
+      "nombre": "Actualizar Monefy",
+      "hora": "00:00",
+      "zonaHoraria": "America/Costa_Rica",
+      "ignorarCorreosHasta": "2026-12-02"
+    }
+  },
+  "ledger": {}
+}

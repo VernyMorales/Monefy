@@ -1,0 +1,6 @@
+# Archivos privados locales — NUNCA subir a GitHub
+data/private-config.json
+backend/
+.env
+*.local.json
+iniciar-local.bat

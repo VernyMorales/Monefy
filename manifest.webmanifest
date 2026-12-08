@@ -1,0 +1,20 @@
+{
+  "name": "Monefy — Salud Financiera",
+  "short_name": "Monefy",
+  "description": "Control de cortes de tarjetas, flujo de cuenta BAC, proyecciones y metas en CRC y USD.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "lang": "es-CR",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

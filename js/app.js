@@ -1,0 +1,1107 @@
+/**
+ * MONEFY — Controlador principal de la PWA
+ */
+
+import { MonefyDB } from "./db.js";
+import { calcularPanoramaActual, recomendarTarjetaHoy } from "./engine.js";
+import {
+  fmtCRC,
+  fmtFechaCorta,
+  fmtUSD,
+  hoyISO,
+  ymDeFecha
+} from "./format.js";
+import {
+  renderAnio,
+  renderCalendario,
+  renderCategorias,
+  renderCortes,
+  renderFijosYMetas,
+  renderFuturo,
+  renderMovimientos,
+  renderResumen,
+  renderTasa0,
+  renderTraslados
+} from "./views.js";
+
+const db = new MonefyDB();
+
+const SUBTABS_POR_GRUPO = {
+  resumen: [],
+  cortes: [
+    { id: "cortes", label: "3. Cortes" },
+    { id: "tasa0", label: "8. Tasa 0" }
+  ],
+  gastos: [
+    { id: "movimientos", label: "7. Movimientos" },
+    { id: "categorias", label: "4. Categorías" },
+    { id: "calendario", label: "5. Calendario" }
+  ],
+  futuro: [
+    { id: "futuro", label: "2. Futuro" },
+    { id: "anio", label: "6. Año" }
+  ],
+  cuentas: [
+    { id: "fijos", label: "10. Fijos y metas" },
+    { id: "traslados", label: "9. Traslados" }
+  ]
+};
+
+const state = {
+  grupoActivo: "resumen",
+  vistaActiva: "resumen",
+  filtrosMov: { q: "", tarjeta: "todas", categoria: "todas", ym: "todos" },
+  ymCategorias: "",
+  ymCalendario: "",
+  diaCalendario: "",
+  anioResumen: 2026,
+  gastoVarFuturoCRC: 300000
+};
+
+async function iniciarApp() {
+  aplicarTemaInicial();
+  registrarServiceWorker();
+
+  const hoy = hoyISO();
+  state.ymCategorias = ymDeFecha(hoy);
+  state.ymCalendario = ymDeFecha(hoy);
+  state.diaCalendario = hoy;
+  state.anioResumen = Number(hoy.slice(0, 4)) || 2026;
+
+  await db.inicializar();
+  configurarEventosGlobales();
+  renderizarTodo();
+}
+
+function aplicarTemaInicial() {
+  const guardado = localStorage.getItem("monefy_theme");
+  const prefiereOscuro = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+  const tema = guardado || (prefiereOscuro ? "dark" : "light");
+  document.documentElement.setAttribute("data-theme", tema);
+}
+
+function alternarTema() {
+  const actual = document.documentElement.getAttribute("data-theme") || "dark";
+  const nuevo = actual === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", nuevo);
+  localStorage.setItem("monefy_theme", nuevo);
+}
+
+function registrarServiceWorker() {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+}
+
+function mostrarToast(msg) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+}
+
+function actualizarIndicadorSync() {
+  const dot = document.getElementById("sync-dot");
+  if (!dot) return;
+  dot.className = "sync-dot";
+  if (db.syncMeta.estado === "conectado") dot.classList.add("ok");
+  else if (db.syncMeta.estado === "error") dot.classList.add("err");
+}
+
+function renderizarSubtabs() {
+  const wrap = document.getElementById("subtabs-wrap");
+  const lista = SUBTABS_POR_GRUPO[state.grupoActivo] || [];
+  if (lista.length === 0) {
+    wrap.innerHTML = "";
+    wrap.style.display = "none";
+    return;
+  }
+  wrap.style.display = "block";
+  wrap.innerHTML = `
+    <div class="subtabs">
+      ${lista
+        .map(
+          (st) => `
+        <button class="subtab-btn ${state.vistaActiva === st.id ? "active" : ""}" data-subtab="${st.id}">
+          ${st.label}
+        </button>`
+        )
+        .join("")}
+    </div>
+  `;
+}
+
+function renderizarTodo(preservarFocoBusqueda = false) {
+  actualizarIndicadorSync();
+  renderizarSubtabs();
+
+  document.querySelectorAll(".nav-item").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.group === state.grupoActivo);
+  });
+
+  const hoy = hoyISO();
+  const todosMovs = db.getTodosMovimientos();
+  const panorama = calcularPanoramaActual(db.config, todosMovs, hoy);
+  const main = document.getElementById("main-content");
+
+  let cursorPos = null;
+  if (preservarFocoBusqueda) {
+    const inputQ = main.querySelector('input[data-action="filtro-q"]');
+    if (inputQ) cursorPos = inputQ.selectionStart;
+  }
+
+  switch (state.vistaActiva) {
+    case "resumen":
+      main.innerHTML = renderResumen(panorama, db.config);
+      break;
+    case "cortes":
+      main.innerHTML = renderCortes(panorama);
+      break;
+    case "tasa0":
+      main.innerHTML = renderTasa0(db.config, hoy);
+      break;
+    case "movimientos":
+      main.innerHTML = renderMovimientos(db.config, todosMovs, state.filtrosMov);
+      break;
+    case "categorias":
+      main.innerHTML = renderCategorias(db.config, todosMovs, state.ymCategorias, hoy);
+      break;
+    case "calendario":
+      main.innerHTML = renderCalendario(
+        db.config,
+        todosMovs,
+        state.ymCalendario,
+        state.diaCalendario,
+        hoy
+      );
+      break;
+    case "futuro":
+      main.innerHTML = renderFuturo(
+        panorama,
+        db.config,
+        todosMovs,
+        state.gastoVarFuturoCRC
+      );
+      break;
+    case "anio":
+      main.innerHTML = renderAnio(db.config, todosMovs, state.anioResumen);
+      break;
+    case "fijos":
+      main.innerHTML = renderFijosYMetas(panorama, db.config);
+      break;
+    case "traslados":
+      main.innerHTML = renderTraslados(todosMovs, panorama.tcVenta);
+      const fechaTraslado = main.querySelector('#form-traslado input[name="fecha"]');
+      if (fechaTraslado) fechaTraslado.value = hoy;
+      break;
+    default:
+      main.innerHTML = renderResumen(panorama, db.config);
+  }
+
+  if (preservarFocoBusqueda && cursorPos !== null) {
+    const nuevoInput = main.querySelector('input[data-action="filtro-q"]');
+    if (nuevoInput) {
+      nuevoInput.focus();
+      nuevoInput.setSelectionRange(cursorPos, cursorPos);
+    }
+  }
+}
+
+/* ==================== MODALES ==================== */
+function abrirModal(html) {
+  const backdrop = document.getElementById("modal-backdrop");
+  const sheet = document.getElementById("modal-sheet");
+  sheet.innerHTML = html;
+  backdrop.classList.add("open");
+}
+
+function cerrarModal() {
+  document.getElementById("modal-backdrop").classList.remove("open");
+}
+
+function mostrarModalQueTarjetaUso() {
+  const hoy = hoyISO();
+  const panorama = calcularPanoramaActual(db.config, db.getTodosMovimientos(), hoy);
+  const ranking = recomendarTarjetaHoy(panorama.tarjetas);
+  const mejor = ranking[0];
+
+  abrirModal(`
+    <div class="section-title">
+      <span>¿Qué tarjeta uso hoy (${fmtFechaCorta(hoy)})?</span>
+      <button class="btn btn-sm" data-action="cerrar-modal">✕</button>
+    </div>
+    ${
+      mejor
+        ? `
+      <div class="card hero-card" style="margin-bottom:12px;">
+        <div class="hero-label">Recomendada hoy</div>
+        <div style="font-size:22px; font-weight:800; margin-top:4px;">
+          ${mejor.banco} <span class="mono">••${mejor.ultimos4}</span>
+        </div>
+        <div class="hero-sub" style="margin-top:4px;">
+          Te da <strong class="mono">${mejor.diasFinanciamientoHoy} días</strong> para pagarla (${fmtFechaCorta(mejor.fechaPagoAbierto)}) y faltan <strong class="mono">${mejor.diasParaCorte} días</strong> para su corte (${fmtFechaCorta(mejor.fechaFinAbierto)}).
+        </div>
+      </div>`
+        : ""
+    }
+    <div class="mov-list">
+      ${ranking
+        .map(
+          (t, i) => `
+        <div class="mov-row">
+          <div class="mov-top">
+            <div>
+              <div style="font-weight:700;">#${i + 1} · ${t.banco} <span class="mono">••${t.ultimos4}</span></div>
+              <div class="mov-meta">
+                Corta en <span class="mono">${t.diasParaCorte}d</span> (${fmtFechaCorta(t.fechaFinAbierto)}) · Pago en <span class="mono">${t.diasFinanciamientoHoy}d</span> (${fmtFechaCorta(t.fechaPagoAbierto)})
+              </div>
+            </div>
+            <div class="mov-amount">
+              <div>${fmtCRC(t.gastadoAbiertoCRC)}</div>
+              ${t.gastadoAbiertoUSD > 0 ? `<div style="font-size:11px; color:var(--text-muted);">${fmtUSD(t.gastadoAbiertoUSD)}</div>` : ""}
+            </div>
+          </div>
+        </div>`
+        )
+        .join("")}
+    </div>
+  `);
+}
+
+function mostrarModalConexion() {
+  abrirModal(`
+    <div class="section-title">
+      <span>Conexión Google Apps Script (Gmail + Drive)</span>
+      <button class="btn btn-sm" data-action="cerrar-modal">✕</button>
+    </div>
+    <form id="form-conexion">
+      <div class="form-row">
+        <label>URL de implementación (/exec)</label>
+        <input type="url" name="url" placeholder="https://script.google.com/macros/s/.../exec" value="${db.creds.url || ""}" required/>
+      </div>
+      <div class="form-row">
+        <label>Clave secreta (CLAVE_SECRETA)</label>
+        <input type="password" name="key" placeholder="Tu contraseña del script" value="${db.creds.key || ""}" required/>
+      </div>
+      <div style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">
+        Tus credenciales se guardan únicamente en este dispositivo. Última sync: <strong>${db.syncMeta.ultimaSync || "Aún no sincronizado"}</strong>
+        ${db.syncMeta.ultimoError ? `<div style="color:var(--danger); margin-top:4px;">Último error: ${db.syncMeta.ultimoError}</div>` : ""}
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="submit" class="btn btn-primary">Guardar y conectar</button>
+        <button type="button" class="btn btn-blue" data-action="forzar-subida-drive">Subir datos actuales a Drive</button>
+      </div>
+    </form>
+  `);
+}
+
+function mostrarModalSaldo() {
+  const c = db.config.cuenta || {};
+  abrirModal(`
+    <div class="section-title">
+      <span>Actualizar saldo de Cuenta BAC</span>
+      <button class="btn btn-sm" data-action="cerrar-modal">✕</button>
+    </div>
+    <form id="form-saldo">
+      <div class="form-row">
+        <label>Saldo en Colones (CRC)</label>
+        <input type="number" step="0.01" name="saldoCRC" value="${c.saldoCRC ?? 0}" required/>
+      </div>
+      <div class="form-row">
+        <label>Saldo en Dólares (USD)</label>
+        <input type="number" step="0.01" name="saldoUSD" value="${c.saldoUSD ?? 0}" required/>
+      </div>
+      <div class="form-row">
+        <label>Fecha del saldo</label>
+        <input type="date" name="fecha" value="${hoyISO()}" required/>
+      </div>
+      <button type="submit" class="btn btn-primary">Guardar saldo</button>
+    </form>
+  `);
+}
+
+function mostrarModalAjustarTarjeta(ult4) {
+  const t = (db.config.tarjetas || []).find((x) => x.ultimos4 === ult4);
+  if (!t) return;
+  abrirModal(`
+    <div class="section-title">
+      <span>Ajustar ${t.banco} ••${t.ultimos4}</span>
+      <button class="btn btn-sm" data-action="cerrar-modal">✕</button>
+    </div>
+    <form id="form-ajustar-tc" data-ult4="${t.ultimos4}">
+      <div class="grid-2">
+        <div class="form-row">
+          <label>Acumulado ciclo abierto (CRC)</label>
+          <input type="number" step="0.01" name="baseCRC" value="${t.saldoAbiertoBaseCRC ?? 0}" required/>
+        </div>
+        <div class="form-row">
+          <label>Acumulado ciclo abierto (USD)</label>
+          <input type="number" step="0.01" name="baseUSD" value="${t.saldoAbiertoBaseUSD ?? 0}" required/>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Fecha de corte de este saldo base (movimientos posteriores se suman encima)</label>
+        <input type="date" name="fechaBase" value="${t.fechaSaldoBase || hoyISO()}" required/>
+      </div>
+      <div class="grid-2">
+        <div class="form-row">
+          <label>Día de corte mensual</label>
+          <input type="number" min="1" max="31" name="diaCorte" value="${t.diaCorte}" required/>
+        </div>
+        <div class="form-row">
+          <label>Día de pago</label>
+          <input type="number" min="1" max="31" name="diaPago" value="${t.diaPago}" required/>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">Guardar cambios</button>
+    </form>
+  `);
+}
+
+function mostrarModalNuevoMovimiento() {
+  abrirModal(`
+    <div class="section-title">
+      <span>Agregar movimiento manual</span>
+      <button class="btn btn-sm" data-action="cerrar-modal">✕</button>
+    </div>
+    <form id="form-nuevo-mov">
+      <div class="form-row">
+        <label>Comercio o descripción</label>
+        <input type="text" name="comercio" placeholder="Ej. Automercado" required/>
+      </div>
+      <div class="grid-2">
+        <div class="form-row">
+          <label>Monto</label>
+          <input type="number" step="0.01" name="monto" required/>
+        </div>
+        <div class="form-row">
+          <label>Moneda</label>
+          <select name="moneda">
+            <option value="CRC">CRC (₡)</option>
+            <option value="USD">USD (US$)</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-row">
+          <label>Medio / Tarjeta</label>
+          <select name="ultimos4">
+            ${(db.config.tarjetas || [])
+              .map((t) => `<option value="${t.ultimos4}">${t.banco} ••${t.ultimos4}</option>`)
+              .join("")}
+            <option value="CUENTA-BAC">Cuenta BAC / SINPE / Kash</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>Fecha</label>
+          <input type="date" name="fecha" value="${hoyISO()}" required/>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Categoría</label>
+        <select name="categoria">
+          ${(db.config.categorias || []).map((c) => `<option value="${c}">${c}</option>`).join("")}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary">Guardar movimiento</button>
+    </form>
+  `);
+}
+
+function mostrarModalTasa0(movimientoOrigen = null) {
+  const hoy = hoyISO();
+  const ymSugerido = ymDeFecha(hoy);
+  abrirModal(`
+    <div class="section-title">
+      <span>${movimientoOrigen ? "Convertir compra a Tasa 0" : "Nuevo plan a Tasa 0"}</span>
+      <button class="btn btn-sm" data-action="cerrar-modal">✕</button>
+    </div>
+    <form id="form-tasa0" data-mov-id="${movimientoOrigen?.id || ""}" data-mov-fecha="${movimientoOrigen?.fecha || ""}">
+      <div class="form-row">
+        <label>Comercio</label>
+        <input type="text" name="comercio" value="${movimientoOrigen?.comercio || ""}" required/>
+      </div>
+      <div class="grid-2">
+        <div class="form-row">
+          <label>Monto total de la compra</label>
+          <input type="number" step="0.01" name="montoTotal" value="${movimientoOrigen?.monto || ""}" required/>
+        </div>
+        <div class="form-row">
+          <label>Moneda</label>
+          <select name="moneda">
+            <option value="CRC" ${movimientoOrigen?.moneda !== "USD" ? "selected" : ""}>CRC (₡)</option>
+            <option value="USD" ${movimientoOrigen?.moneda === "USD" ? "selected" : ""}>USD (US$)</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-row">
+          <label>Número de cuotas</label>
+          <input type="number" min="2" max="60" name="numeroCuotas" value="6" required/>
+        </div>
+        <div class="form-row">
+          <label>Tarjeta</label>
+          <select name="ultimos4">
+            ${(db.config.tarjetas || [])
+              .map(
+                (t) =>
+                  `<option value="${t.ultimos4}" ${movimientoOrigen?.ultimos4 === t.ultimos4 ? "selected" : ""}>${t.banco} ••${t.ultimos4}</option>`
+              )
+              .join("")}
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Corte de la primera cuota (AAAA-MM)</label>
+        <input type="month" name="primerCorteYM" value="${ymSugerido}" required/>
+      </div>
+      <button type="submit" class="btn btn-primary">Guardar plan Tasa 0</button>
+    </form>
+  `);
+}
+
+function mostrarModalFijo(fijoExistente = null) {
+  abrirModal(`
+    <div class="section-title">
+      <span>${fijoExistente ? "Editar gasto fijo" : "Nuevo gasto fijo"}</span>
+      <button class="btn btn-sm" data-action="cerrar-modal">✕</button>
+    </div>
+    <form id="form-fijo" data-id="${fijoExistente?.id || ""}">
+      <div class="form-row">
+        <label>Nombre</label>
+        <input type="text" name="nombre" value="${fijoExistente?.nombre || ""}" required/>
+      </div>
+      <div class="grid-2">
+        <div class="form-row">
+          <label>Monto total mensual</label>
+          <input type="number" step="0.01" name="monto" value="${fijoExistente?.monto || ""}" required/>
+        </div>
+        <div class="form-row">
+          <label>Moneda</label>
+          <select name="moneda">
+            <option value="CRC" ${fijoExistente?.moneda !== "USD" ? "selected" : ""}>CRC (₡)</option>
+            <option value="USD" ${fijoExistente?.moneda === "USD" ? "selected" : ""}>USD (US$)</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-row">
+          <label>Frecuencia</label>
+          <select name="frecuencia">
+            <option value="mensual" ${fijoExistente?.frecuencia === "mensual" ? "selected" : ""}>Mensual</option>
+            <option value="quincenal" ${fijoExistente?.frecuencia === "quincenal" ? "selected" : ""}>Quincenal (2 cobros/mes)</option>
+            <option value="semanal" ${fijoExistente?.frecuencia === "semanal" ? "selected" : ""}>Semanal (4 cobros/mes)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>Día(s) del mes (separados por coma)</label>
+          <input type="text" name="dias" value="${(fijoExistente?.dias || [15]).join(", ")}" placeholder="Ej. 15 o 7, 14, 21, 28" required/>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-row">
+          <label>De dónde sale</label>
+          <select name="medioSelect">
+            <option value="cuenta" ${fijoExistente?.medio === "cuenta" ? "selected" : ""}>Cuenta BAC</option>
+            ${(db.config.tarjetas || [])
+              .map(
+                (t) =>
+                  `<option value="tc:${t.ultimos4}" ${fijoExistente?.medio === "tc" && fijoExistente?.ultimos4 === t.ultimos4 ? "selected" : ""}>Tarjeta ${t.banco} ••${t.ultimos4}</option>`
+              )
+              .join("")}
+          </select>
+        </div>
+        <div class="form-row">
+          <label>Categoría</label>
+          <select name="categoria">
+            ${(db.config.categorias || [])
+              .map(
+                (c) =>
+                  `<option value="${c}" ${fijoExistente?.categoria === c ? "selected" : ""}>${c}</option>`
+              )
+              .join("")}
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <label style="display:flex; align-items:center; gap:8px;">
+          <input type="checkbox" name="cuentaEnPresupuesto" style="width:18px; min-height:18px;" ${fijoExistente?.cuentaEnPresupuesto !== false ? "checked" : ""}/>
+          Cuenta en el presupuesto de categorías
+        </label>
+      </div>
+      <button type="submit" class="btn btn-primary">Guardar gasto fijo</button>
+    </form>
+  `);
+}
+
+/* ==================== EVENTOS GLOBALES ==================== */
+function configurarEventosGlobales() {
+  // Navegación barra inferior
+  document.querySelectorAll(".nav-item").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const group = btn.dataset.group;
+      state.grupoActivo = group;
+      const subs = SUBTABS_POR_GRUPO[group] || [];
+      state.vistaActiva = subs.length > 0 ? subs[0].id : group;
+      renderizarTodo();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
+
+  // Sub-pestañas
+  document.getElementById("subtabs-wrap").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-subtab]");
+    if (!btn) return;
+    state.vistaActiva = btn.dataset.subtab;
+    renderizarTodo();
+  });
+
+  // Botones cabecera superior
+  document.getElementById("btn-que-tarjeta").addEventListener("click", mostrarModalQueTarjetaUso);
+  document.getElementById("btn-conexion").addEventListener("click", mostrarModalConexion);
+  document.getElementById("btn-tema").addEventListener("click", alternarTema);
+
+  document.getElementById("btn-actualizar").addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    if (!db.tieneConexionRemota()) {
+      mostrarModalConexion();
+      return;
+    }
+    const txtOrig = btn.textContent;
+    btn.textContent = "Leyendo...";
+    btn.disabled = true;
+    try {
+      const res = await db.sincronizarConGmail(14);
+      mostrarToast(`Gmail actualizado: ${res.nuevos} movimiento(s) nuevo(s)`);
+      renderizarTodo();
+    } catch (err) {
+      mostrarToast(`Error: ${err.message}`);
+      actualizarIndicadorSync();
+    } finally {
+      btn.textContent = txtOrig;
+      btn.disabled = false;
+    }
+  });
+
+  // Cerrar modal tocando afuera
+  document.getElementById("modal-backdrop").addEventListener("click", (e) => {
+    if (e.target.id === "modal-backdrop") cerrarModal();
+  });
+
+  // Delegación de clics en toda la app y modales
+  document.addEventListener("click", async (e) => {
+    const target = e.target.closest("[data-action]");
+    if (!target) return;
+    const action = target.dataset.action;
+
+    if (action === "cerrar-modal") {
+      cerrarModal();
+      return;
+    }
+    if (action === "abrir-saldo") {
+      mostrarModalSaldo();
+      return;
+    }
+    if (action === "editar-colchon") {
+      const actual = db.config.colchon?.montoCRC || 975000;
+      const input = prompt("Nuevo monto de colchón mínimo en CRC:", String(actual));
+      if (input !== null && !isNaN(Number(input))) {
+        db.config.colchon = { ...(db.config.colchon || {}), montoCRC: Number(input) };
+        await db.guardarConfig(db.config);
+        renderizarTodo();
+        mostrarToast("Colchón actualizado");
+      }
+      return;
+    }
+    if (action === "forzar-subida-drive") {
+      try {
+        const form = document.getElementById("form-conexion");
+        if (form) {
+          db.guardarCredenciales(form.url.value, form.key.value);
+        }
+        await db._postAppsScript({
+          action: "saveConfig",
+          config: db.config
+        });
+        await db.pullDesdeDrive();
+        cerrarModal();
+        renderizarTodo();
+        mostrarToast("Configuración subida y sincronizada con Drive");
+      } catch (err) {
+        mostrarToast(`Error: ${err.message}`);
+      }
+      return;
+    }
+    if (action === "ajustar-tarjeta") {
+      mostrarModalAjustarTarjeta(target.dataset.ult4);
+      return;
+    }
+    if (action === "marcar-pagada" || action === "desmarcar-pagada") {
+      const ult4 = target.dataset.ult4;
+      const ym = target.dataset.ym;
+      const pagado = action === "marcar-pagada";
+      db.config.tarjetas = (db.config.tarjetas || []).map((t) => {
+        if (t.ultimos4 !== ult4) return t;
+        return {
+          ...t,
+          cicloCerradoPagado: pagado,
+          ultimoPagoFecha: pagado ? hoyISO() : t.ultimoPagoFecha,
+          historialPagos: {
+            ...(t.historialPagos || {}),
+            [ym]: { pagado, fecha: hoyISO() }
+          }
+        };
+      });
+      await db.guardarConfig(db.config);
+      renderizarTodo();
+      mostrarToast(pagado ? `Tarjeta ••${ult4} marcada como pagada` : `Ciclo ${ym} reabierto`);
+      return;
+    }
+    if (action === "pagar-abierto-anticipado") {
+      const ult4 = target.dataset.ult4;
+      const t = (db.config.tarjetas || []).find((x) => x.ultimos4 === ult4);
+      if (!t) return;
+      const abonoCRC = prompt(
+        `¿Cuánto abonaste hoy en CRC a ${t.banco} ••${ult4}? (Poné 0 si solo abonaste USD)`,
+        "0"
+      );
+      if (abonoCRC === null) return;
+      const abonoUSD = prompt(`¿Cuánto abonaste hoy en USD a ${t.banco} ••${ult4}?`, "0");
+      if (abonoUSD === null) return;
+      const nCRC = Number(abonoCRC) || 0;
+      const nUSD = Number(abonoUSD) || 0;
+      if (nCRC > 0 || nUSD > 0) {
+        t.saldoAbiertoBaseCRC = Math.max(0, (Number(t.saldoAbiertoBaseCRC) || 0) - nCRC);
+        t.saldoAbiertoBaseUSD = Math.max(0, (Number(t.saldoAbiertoBaseUSD) || 0) - nUSD);
+        db.config.cuenta.saldoCRC = (Number(db.config.cuenta.saldoCRC) || 0) - nCRC;
+        db.config.cuenta.saldoUSD = (Number(db.config.cuenta.saldoUSD) || 0) - nUSD;
+        await db.guardarConfig(db.config);
+        renderizarTodo();
+        mostrarToast("Abono aplicado a tarjeta y cuenta BAC");
+      }
+      return;
+    }
+    if (action === "abrir-modal-mov") {
+      mostrarModalNuevoMovimiento();
+      return;
+    }
+    if (action === "abrir-modal-tasa0") {
+      mostrarModalTasa0();
+      return;
+    }
+    if (action === "convertir-tasa0") {
+      const mov = db
+        .getLedger(ymDeFecha(target.dataset.fecha))
+        .find((x) => x.id === target.dataset.id);
+      if (mov) mostrarModalTasa0(mov);
+      return;
+    }
+    if (action === "eliminar-tasa0") {
+      const idPlan = target.dataset.id;
+      db.config.tasaCero = (db.config.tasaCero || []).filter((p) => p.id !== idPlan);
+      await db.guardarConfig(db.config);
+      renderizarTodo();
+      mostrarToast("Plan Tasa 0 eliminado");
+      return;
+    }
+    if (action === "toggle-reverso") {
+      const ym = ymDeFecha(target.dataset.fecha);
+      const lista = db.getLedger(ym);
+      const mov = lista.find((x) => x.id === target.dataset.id);
+      if (mov) {
+        await db.agregarOActualizarMovimiento({ ...mov, reversado: !mov.reversado });
+        renderizarTodo();
+        mostrarToast(mov.reversado ? "Movimiento restaurado" : "Marcado como reversado");
+      }
+      return;
+    }
+    if (action === "aprobar-mov") {
+      const ym = ymDeFecha(target.dataset.fecha);
+      const mov = db.getLedger(ym).find((x) => x.id === target.dataset.id);
+      if (mov) {
+        if (!mov.ultimos4) {
+          mostrarToast("Elegí primero cuál tarjeta se usó");
+          return;
+        }
+        await db.recategorizarMovimientoYGuardarRegla(mov.id, mov.fecha, mov.categoria, true);
+        renderizarTodo();
+        mostrarToast("Movimiento confirmado y regla guardada");
+      }
+      return;
+    }
+    if (action === "eliminar-mov") {
+      await db.eliminarMovimiento(target.dataset.id, target.dataset.fecha);
+      renderizarTodo();
+      mostrarToast("Registro eliminado");
+      return;
+    }
+    if (action === "cambiar-mes-cat") {
+      state.ymCategorias = target.dataset.ym;
+      renderizarTodo();
+      return;
+    }
+    if (action === "editar-limite-cat") {
+      const cat = target.dataset.cat;
+      const act = target.dataset.actual || "0";
+      const val = prompt(
+        `Límite mensual en CRC para "${cat}" (poné 0 para usar el promedio de los últimos 3 meses):`,
+        act
+      );
+      if (val !== null && !isNaN(Number(val))) {
+        db.config.limitesCategoria = {
+          ...(db.config.limitesCategoria || {}),
+          [cat]: Number(val)
+        };
+        await db.guardarConfig(db.config);
+        renderizarTodo();
+        mostrarToast(`Presupuesto de ${cat} actualizado`);
+      }
+      return;
+    }
+    if (action === "cambiar-mes-cal") {
+      state.ymCalendario = target.dataset.ym;
+      state.diaCalendario = `${state.ymCalendario}-01`;
+      renderizarTodo();
+      return;
+    }
+    if (action === "seleccionar-dia-cal") {
+      state.diaCalendario = target.dataset.iso;
+      renderizarTodo();
+      return;
+    }
+    if (action === "cambiar-anio") {
+      state.anioResumen = Number(target.dataset.anio);
+      renderizarTodo();
+      return;
+    }
+    if (action === "registrar-variable-mes") {
+      const hoy = hoyISO();
+      const ym = ymDeFecha(hoy);
+      const varCfg = db.config.ingresos.variables;
+      const actual = varCfg.registrosMensuales?.[ym]?.monto ?? varCfg.montoSugerido ?? 100000;
+      const montoStr = prompt(`Monto de ${varCfg.nombre} para ${ym} (CRC):`, String(actual));
+      if (montoStr === null || isNaN(Number(montoStr))) return;
+      const yaEnSaldo = confirm(
+        "¿Ese dinero YA está reflejado en tu saldo actual de Cuenta BAC?\n\nAceptar = Sí, ya está en el saldo (no sumar otra vez)\nCancelar = Todavía no ha entrado (sumarlo a la proyección del mes)"
+      );
+      varCfg.registrosMensuales = {
+        ...(varCfg.registrosMensuales || {}),
+        [ym]: {
+          confirmado: true,
+          monto: Number(montoStr),
+          moneda: "CRC",
+          fecha: hoy,
+          incluidoEnSaldoCuenta: yaEnSaldo
+        }
+      };
+      await db.guardarConfig(db.config);
+      renderizarTodo();
+      mostrarToast("Ingreso variable del mes guardado");
+      return;
+    }
+    if (action === "editar-meta") {
+      const m = (db.config.metas || []).find((x) => x.id === target.dataset.id);
+      if (!m) return;
+      const nuevo = prompt(
+        `Nuevo monto por quincena/evento para "${m.nombre}" (${m.moneda}):`,
+        String(m.cuotaPorEvento || m.cuotaMensual)
+      );
+      if (nuevo !== null && !isNaN(Number(nuevo))) {
+        const val = Number(nuevo);
+        m.cuotaPorEvento = val;
+        m.cuotaMensual = (m.dias || [15]).length * val;
+        await db.guardarConfig(db.config);
+        renderizarTodo();
+        mostrarToast("Meta actualizada");
+      }
+      return;
+    }
+    if (action === "toggle-presupuesto-fijo") {
+      const f = (db.config.gastosFijos || []).find((x) => x.id === target.dataset.id);
+      if (f) {
+        f.cuentaEnPresupuesto = f.cuentaEnPresupuesto === false;
+        await db.guardarConfig(db.config);
+        renderizarTodo();
+      }
+      return;
+    }
+    if (action === "abrir-modal-fijo") {
+      mostrarModalFijo();
+      return;
+    }
+    if (action === "editar-fijo") {
+      const f = (db.config.gastosFijos || []).find((x) => x.id === target.dataset.id);
+      if (f) mostrarModalFijo(f);
+      return;
+    }
+    if (action === "eliminar-fijo") {
+      if (!confirm("¿Eliminar este gasto fijo?")) return;
+      db.config.gastosFijos = (db.config.gastosFijos || []).filter(
+        (x) => x.id !== target.dataset.id
+      );
+      await db.guardarConfig(db.config);
+      renderizarTodo();
+      mostrarToast("Gasto fijo eliminado");
+    }
+  });
+
+  // Cambios en inputs/selects delegados
+  document.addEventListener("input", (e) => {
+    const action = e.target.dataset.action;
+    if (action === "filtro-q") {
+      state.filtrosMov.q = e.target.value;
+      renderizarTodo(true);
+    } else if (action === "cambiar-supuesto-futuro") {
+      state.gastoVarFuturoCRC = Number(e.target.value) || 0;
+      renderizarTodo();
+    }
+  });
+
+  document.addEventListener("change", async (e) => {
+    const action = e.target.dataset.action;
+    if (action === "filtro-tarjeta") {
+      state.filtrosMov.tarjeta = e.target.value;
+      renderizarTodo();
+    } else if (action === "filtro-cat") {
+      state.filtrosMov.categoria = e.target.value;
+      renderizarTodo();
+    } else if (action === "filtro-ym") {
+      state.filtrosMov.ym = e.target.value;
+      renderizarTodo();
+    } else if (action === "cambiar-cat-mov") {
+      const id = e.target.dataset.id;
+      const fecha = e.target.dataset.fecha;
+      const nuevaCat = e.target.value;
+      await db.recategorizarMovimientoYGuardarRegla(id, fecha, nuevaCat, true);
+      renderizarTodo();
+      mostrarToast(`Categoría "${nuevaCat}" guardada como regla`);
+    } else if (action === "asignar-tarjeta-mov") {
+      const id = e.target.dataset.id;
+      const fecha = e.target.dataset.fecha;
+      const ult4 = e.target.value;
+      const mov = db.getLedger(ymDeFecha(fecha)).find((x) => x.id === id);
+      if (mov && ult4) {
+        await db.agregarOActualizarMovimiento({
+          ...mov,
+          ultimos4: ult4,
+          medio: ult4 === "CUENTA-BAC" ? "cuenta" : "tc",
+          tipo: ult4 === "CUENTA-BAC" ? "debito_cuenta" : "compra_tc"
+        });
+        renderizarTodo();
+      }
+    }
+  });
+
+  // Envíos de formularios
+  document.addEventListener("submit", async (e) => {
+    const form = e.target;
+
+    if (form.id === "form-conexion") {
+      e.preventDefault();
+      db.guardarCredenciales(form.url.value, form.key.value);
+      try {
+        await db.pullDesdeDrive();
+        cerrarModal();
+        renderizarTodo();
+        mostrarToast("Conectado y sincronizado con Google Drive");
+      } catch (err) {
+        mostrarToast(`Error: ${err.message}`);
+        actualizarIndicadorSync();
+      }
+      return;
+    }
+
+    if (form.id === "form-saldo") {
+      e.preventDefault();
+      db.config.cuenta = {
+        ...(db.config.cuenta || {}),
+        saldoCRC: Number(form.saldoCRC.value) || 0,
+        saldoUSD: Number(form.saldoUSD.value) || 0,
+        fechaActualizacion: form.fecha.value
+      };
+      await db.guardarConfig(db.config);
+      cerrarModal();
+      renderizarTodo();
+      mostrarToast("Saldo de cuenta BAC guardado");
+      return;
+    }
+
+    if (form.id === "form-ajustar-tc") {
+      e.preventDefault();
+      const ult4 = form.dataset.ult4;
+      db.config.tarjetas = (db.config.tarjetas || []).map((t) => {
+        if (t.ultimos4 !== ult4) return t;
+        return {
+          ...t,
+          saldoAbiertoBaseCRC: Number(form.baseCRC.value) || 0,
+          saldoAbiertoBaseUSD: Number(form.baseUSD.value) || 0,
+          fechaSaldoBase: form.fechaBase.value,
+          diaCorte: Number(form.diaCorte.value) || 9,
+          diaPago: Number(form.diaPago.value) || 4
+        };
+      });
+      await db.guardarConfig(db.config);
+      cerrarModal();
+      renderizarTodo();
+      mostrarToast(`Tarjeta ••${ult4} actualizada`);
+      return;
+    }
+
+    if (form.id === "form-nuevo-mov") {
+      e.preventDefault();
+      const ult4 = form.ultimos4.value;
+      const comercio = form.comercio.value.trim();
+      const categoria = form.categoria.value;
+      const mov = {
+        id: `manual-${Date.now()}`,
+        fecha: form.fecha.value,
+        hora: new Date().toTimeString().slice(0, 5),
+        ultimos4: ult4,
+        medio: ult4 === "CUENTA-BAC" ? "cuenta" : "tc",
+        comercio,
+        monto: Number(form.monto.value) || 0,
+        moneda: form.moneda.value,
+        categoria,
+        tipo: ult4 === "CUENTA-BAC" ? "debito_cuenta" : "compra_tc",
+        reversado: false,
+        requiereRevision: false,
+        origen: "manual"
+      };
+      await db.agregarOActualizarMovimiento(mov);
+      await db.recategorizarMovimientoYGuardarRegla(mov.id, mov.fecha, categoria, true);
+      cerrarModal();
+      renderizarTodo();
+      mostrarToast("Movimiento guardado");
+      return;
+    }
+
+    if (form.id === "form-tasa0") {
+      e.preventDefault();
+      const idPlan = `t0-${Date.now()}`;
+      const nuevoPlan = {
+        id: idPlan,
+        comercio: form.comercio.value.trim(),
+        montoTotal: Number(form.montoTotal.value) || 0,
+        moneda: form.moneda.value,
+        numeroCuotas: Number(form.numeroCuotas.value) || 6,
+        ultimos4: form.ultimos4.value,
+        primerCorteYM: form.primerCorteYM.value
+      };
+      db.config.tasaCero = [...(db.config.tasaCero || []), nuevoPlan];
+      await db.guardarConfig(db.config);
+
+      // Si vino de un movimiento existente, marcarlo con tasa0Id para no contarlo como gasto diario
+      const movId = form.dataset.movId;
+      const movFecha = form.dataset.movFecha;
+      if (movId && movFecha) {
+        const mov = db.getLedger(ymDeFecha(movFecha)).find((x) => x.id === movId);
+        if (mov) {
+          await db.agregarOActualizarMovimiento({
+            ...mov,
+            tasa0Id: idPlan,
+            requiereRevision: false
+          });
+        }
+      }
+      cerrarModal();
+      renderizarTodo();
+      mostrarToast("Plan a Tasa 0 registrado");
+      return;
+    }
+
+    if (form.id === "form-fijo") {
+      e.preventDefault();
+      const idExistente = form.dataset.id;
+      const dias = form.dias.value
+        .split(",")
+        .map((s) => parseInt(s.trim(), 10))
+        .filter((n) => !isNaN(n) && n >= 1 && n <= 31);
+      const diasFinal = dias.length > 0 ? dias : [15];
+      const montoTotal = Number(form.monto.value) || 0;
+      const medioRaw = form.medioSelect.value;
+      const esTC = medioRaw.startsWith("tc:");
+
+      const item = {
+        id: idExistente || `fijo-${Date.now()}`,
+        nombre: form.nombre.value.trim(),
+        monto: montoTotal,
+        montoPorCobro: montoTotal / diasFinal.length,
+        moneda: form.moneda.value,
+        frecuencia: form.frecuencia.value,
+        dias: diasFinal,
+        medio: esTC ? "tc" : "cuenta",
+        ultimos4: esTC ? medioRaw.slice(3) : "",
+        categoria: form.categoria.value,
+        cuentaEnPresupuesto: form.cuentaEnPresupuesto.checked
+      };
+
+      const actuales = db.config.gastosFijos || [];
+      if (idExistente) {
+        db.config.gastosFijos = actuales.map((x) => (x.id === idExistente ? item : x));
+      } else {
+        db.config.gastosFijos = [...actuales, item];
+      }
+      await db.guardarConfig(db.config);
+      cerrarModal();
+      renderizarTodo();
+      mostrarToast("Gasto fijo guardado");
+      return;
+    }
+
+    if (form.id === "form-traslado") {
+      e.preventDefault();
+      const subtipo = form.subtipo.value;
+      const montoBase = Number(form.montoBase.value) || 0;
+      const tc = Number(form.tc.value) || 515;
+      let registro = {
+        id: `tras-${Date.now()}`,
+        fecha: form.fecha.value,
+        hora: new Date().toTimeString().slice(0, 5),
+        comercio: form.nota.value.trim() || "Traslado entre cuentas propias",
+        tipo: "traslado",
+        reversado: false
+      };
+
+      if (subtipo === "compra_usd") {
+        registro = {
+          ...registro,
+          comercio: form.nota.value.trim() || "Compra USD desde BAC Colones",
+          origenMoneda: "CRC",
+          montoOrigen: montoBase * tc,
+          destinoMoneda: "USD",
+          montoDestino: montoBase,
+          monto: montoBase,
+          moneda: "USD"
+        };
+      } else if (subtipo === "venta_usd") {
+        registro = {
+          ...registro,
+          comercio: form.nota.value.trim() || "Venta USD hacia BAC Colones",
+          origenMoneda: "USD",
+          montoOrigen: montoBase,
+          destinoMoneda: "CRC",
+          montoDestino: montoBase * tc,
+          monto: montoBase,
+          moneda: "USD"
+        };
+      } else {
+        registro = {
+          ...registro,
+          monto: montoBase,
+          moneda: "CRC"
+        };
+      }
+
+      await db.agregarOActualizarMovimiento(registro);
+      form.reset();
+      form.fecha.value = hoyISO();
+      form.tc.value = tc.toFixed(2);
+      renderizarTodo();
+      mostrarToast("Traslado registrado (no afecta gastos)");
+    }
+  });
+}
+
+iniciarApp();
