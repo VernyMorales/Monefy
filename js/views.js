@@ -9,6 +9,7 @@ import {
 } from "./engine.js";
 import {
   diasEnMes,
+  esModoPrivado,
   fmtCRC,
   fmtFechaCorta,
   fmtMesAnio,
@@ -118,9 +119,14 @@ export function renderResumen(p, config) {
     <div class="card hero-card">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
         <span class="hero-label">Libre real tras pagar fijos, metas y los 3 cortes</span>
-        <button class="btn btn-sm" data-action="abrir-saldo" style="background:rgba(255,255,255,0.12); color:#fff; border:none;">
-          Editar saldo
-        </button>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-sm" data-action="toggle-privacidad" style="background:rgba(255,255,255,0.12); color:#fff; border:none;">
+            ${esModoPrivado() ? "🙈 Mostrar" : "👁️ Ocultar"}
+          </button>
+          <button class="btn btn-sm" data-action="abrir-saldo" style="background:rgba(255,255,255,0.12); color:#fff; border:none;">
+            Editar saldo
+          </button>
+        </div>
       </div>
       <div class="hero-amount ${libreBajoColchon ? "danger" : ""}">
         ${fmtCRC(p.saldoLibreTrasCortesActualesCRC)}

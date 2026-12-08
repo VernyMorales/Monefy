@@ -16,7 +16,16 @@ const FERIADOS_FIJOS_CR = new Set([
   "12-25"  // Navidad
 ]);
 
+export function esModoPrivado() {
+  try {
+    return localStorage.getItem("monefy_privacy") === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function fmtCRC(valor, conDecimales = false) {
+  if (esModoPrivado()) return "₡ •••••";
   const num = Number(valor) || 0;
   const signo = num < 0 ? "-" : "";
   const abs = Math.abs(num);
@@ -34,6 +43,7 @@ export function fmtCRC(valor, conDecimales = false) {
 }
 
 export function fmtUSD(valor) {
+  if (esModoPrivado()) return "US$ ••,••";
   const num = Number(valor) || 0;
   const signo = num < 0 ? "-" : "";
   const abs = Math.abs(num);

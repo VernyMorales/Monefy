@@ -5,6 +5,7 @@
 import { MonefyDB } from "./db.js";
 import { calcularPanoramaActual, recomendarTarjetaHoy } from "./engine.js";
 import {
+  esModoPrivado,
   fmtCRC,
   fmtFechaCorta,
   fmtUSD,
@@ -87,6 +88,22 @@ function alternarTema() {
   localStorage.setItem("monefy_theme", nuevo);
 }
 
+function actualizarBotonPrivacidad() {
+  const btn = document.getElementById("btn-privacidad");
+  if (!btn) return;
+  const oculto = esModoPrivado();
+  btn.textContent = oculto ? "🙈" : "👁️";
+  btn.title = oculto ? "Mostrar montos" : "Ocultar montos";
+}
+
+function alternarPrivacidad() {
+  const nuevo = esModoPrivado() ? "0" : "1";
+  localStorage.setItem("monefy_privacy", nuevo);
+  actualizarBotonPrivacidad();
+  renderizarTodo();
+  mostrarToast(nuevo === "1" ? "Modo discreto activado" : "Montos visibles");
+}
+
 function registrarServiceWorker() {
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
@@ -135,6 +152,7 @@ function renderizarSubtabs() {
 
 function renderizarTodo(preservarFocoBusqueda = false) {
   actualizarIndicadorSync();
+  actualizarBotonPrivacidad();
   renderizarSubtabs();
 
   document.querySelectorAll(".nav-item").forEach((btn) => {
@@ -628,6 +646,7 @@ function configurarEventosGlobales() {
 
   // Botones cabecera superior
   document.getElementById("btn-que-tarjeta").addEventListener("click", mostrarModalQueTarjetaUso);
+  document.getElementById("btn-privacidad").addEventListener("click", alternarPrivacidad);
   document.getElementById("btn-conexion").addEventListener("click", mostrarModalConexion);
   document.getElementById("btn-tema").addEventListener("click", alternarTema);
 
@@ -666,6 +685,10 @@ function configurarEventosGlobales() {
 
     if (action === "cerrar-modal") {
       cerrarModal();
+      return;
+    }
+    if (action === "toggle-privacidad") {
+      alternarPrivacidad();
       return;
     }
     if (action === "abrir-saldo") {
