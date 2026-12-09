@@ -1,4 +1,4 @@
-const CACHE_NAME = "monefy-pwa-v7";
+const CACHE_NAME = "monefy-pwa-v8";
 const ASSETS = [
   "./",
   "./index.html",
@@ -7,6 +7,7 @@ const ASSETS = [
   "./css/styles.css",
   "./data/seed.json",
   "./js/format.js",
+  "./js/predictor.js",
   "./js/db.js",
   "./js/engine.js",
   "./js/views.js",

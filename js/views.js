@@ -150,6 +150,34 @@ export function renderResumen(p, config) {
         <span>🔒 MultiMoney (no tocar): <strong class="mono" style="color:#f8fafc;">${fmtCRC(p.multimoneyActual?.crc || 0)} · ${fmtUSD(p.multimoneyActual?.usd || 0)}</strong></span>
         <button class="btn btn-sm" data-action="abrir-multimoney" style="background:rgba(255,255,255,0.1); color:#fff; border:none; min-height:26px; padding:3px 8px;">Editar</button>
       </div>
+
+      ${
+        p.prediccionMes
+          ? (() => {
+              const pr = p.prediccionMes;
+              const prBajoColchon = pr.libreDinamicoPredichoCRC < colchon;
+              const pillStyle = (activo) =>
+                `background:${activo ? "#38bdf8" : "rgba(255,255,255,0.1)"}; color:${activo ? "#0f172a" : "#cbd5e1"}; border:none; min-height:24px; padding:2px 8px; font-size:11px; font-weight:700; border-radius:999px; cursor:pointer;`;
+              return `
+              <div style="margin-top:12px; padding-top:12px; border-top:1px dashed rgba(255,255,255,0.18);">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <span class="hero-label" style="color:#7dd3fc;">🧠 Libre dinámico (hábitos 2025–2026)</span>
+                  <div style="display:flex; gap:4px;">
+                    <button data-action="cambiar-modo-pred" data-modo="austero" style="${pillStyle(pr.modo === "austero")}">Austero</button>
+                    <button data-action="cambiar-modo-pred" data-modo="esperado" style="${pillStyle(pr.modo === "esperado")}">Típico</button>
+                    <button data-action="cambiar-modo-pred" data-modo="pesado" style="${pillStyle(pr.modo === "pesado")}">Pesado</button>
+                  </div>
+                </div>
+                <div class="mono" style="font-size:25px; font-weight:800; margin:4px 0 2px; color:${prBajoColchon ? "#fbbf24" : "#38bdf8"};">
+                  ${fmtCRC(pr.libreDinamicoPredichoCRC)}
+                </div>
+                <div style="font-size:12px; color:#cbd5e1;">
+                  Descuenta <strong class="mono">${fmtCRC(pr.gastoVariableRestanteCRC)}</strong> est. por gastar en los <strong>${pr.diasRestantesMes} días</strong> que faltan (${Math.round(pr.fraccionRestantePct)}% restante de ${fmtCRC(pr.gastoMesModeloCRC)} de este mes).
+                </div>
+              </div>`;
+            })()
+          : ""
+      }
     </div>
 
     ${acreditacionesHTML}
@@ -216,13 +244,20 @@ export function renderResumen(p, config) {
 /**
  * 2. FUTURO
  */
-export function renderFuturo(p, config, todosMovimientos, gastoVarSupuesto) {
+export function renderFuturo(
+  p,
+  config,
+  todosMovimientos,
+  gastoVarSupuesto,
+  modoEscenarioFuturo = "esperado"
+) {
   const proyeccion = calcularFuturoPenultimoDia(
     config,
     todosMovimientos,
     6,
     gastoVarSupuesto,
-    p.hoy
+    p.hoy,
+    modoEscenarioFuturo
   );
   const colchon = Number(config.colchon?.montoCRC) || 975000;
 
@@ -272,8 +307,23 @@ export function renderFuturo(p, config, todosMovimientos, gastoVarSupuesto) {
         <span class="badge mono">Colchón ${fmtCRC(colchon)}</span>
       </div>
       <div class="form-row" style="margin-bottom:14px;">
-        <label>Supuesto de compras variables mensuales en tarjetas (próximos meses): <strong class="mono">${fmtCRC(gastoVarSupuesto)}</strong></label>
-        <input type="range" min="0" max="1200000" step="25000" value="${gastoVarSupuesto}" data-action="cambiar-supuesto-futuro"/>
+        <label>Escenario de gasto variable mensual (entrenado con tus años 2025–2026):</label>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
+          <button type="button" class="btn btn-sm ${modoEscenarioFuturo === "austero" ? "btn-primary" : ""}" data-action="cambiar-modo-futuro" data-modo="austero">Austero (P25)</button>
+          <button type="button" class="btn btn-sm ${modoEscenarioFuturo === "esperado" ? "btn-primary" : ""}" data-action="cambiar-modo-futuro" data-modo="esperado">Típico IA (Estacional)</button>
+          <button type="button" class="btn btn-sm ${modoEscenarioFuturo === "pesado" ? "btn-primary" : ""}" data-action="cambiar-modo-futuro" data-modo="pesado">Pesado (P80)</button>
+          <button type="button" class="btn btn-sm ${modoEscenarioFuturo === "manual" ? "btn-primary" : ""}" data-action="cambiar-modo-futuro" data-modo="manual">Manual</button>
+        </div>
+        ${
+          modoEscenarioFuturo === "manual"
+            ? `<div style="margin-top:8px;">
+                <label>Monto manual mensual: <strong class="mono">${fmtCRC(gastoVarSupuesto)}</strong></label>
+                <input type="range" min="0" max="1400000" step="25000" value="${gastoVarSupuesto}" data-action="cambiar-supuesto-futuro"/>
+              </div>`
+            : `<div style="font-size:12px; color:var(--text-muted); margin-top:6px;">
+                Usa tu base histórica ponderada y ajusta automáticamente el índice estacional de cada mes (Ene–Dic).
+              </div>`
+        }
       </div>
       <div class="table-scroll">
         <table class="clean-table">

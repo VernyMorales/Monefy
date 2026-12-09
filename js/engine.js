@@ -19,6 +19,11 @@ import {
   toISO,
   ymDeFecha
 } from "./format.js";
+import {
+  MODELO_BASE_2025_2026,
+  predecirGastoVariableMesCompleto,
+  predecirRestoDelMes
+} from "./predictor.js";
 
 /**
  * Determina para una tarjeta su ciclo abierto actual, su ciclo cerrado (si hay uno por pagar),
@@ -369,7 +374,12 @@ export function detectarIngresosPorAcreditar(config, fechaDesdeExclusiva, hoy) {
 /**
  * Calcula todo el panorama del mes actual + alertas + meta de tarjetas al día + dólares por comprar.
  */
-export function calcularPanoramaActual(config, todosMovimientos, hoy = hoyISO()) {
+export function calcularPanoramaActual(
+  config,
+  todosMovimientos,
+  hoy = hoyISO(),
+  modoPrediccion = "esperado"
+) {
   const tcVenta = Number(config.tipoCambio?.venta) || 515;
   const ymHoy = ymDeFecha(hoy);
   const [anioHoy, mesHoy] = ymHoy.split("-").map(Number);
@@ -421,6 +431,14 @@ export function calcularPanoramaActual(config, todosMovimientos, hoy = hoyISO())
     pagosCorteActualMesSiguienteCRC -
     faltanteUSDMesSiguiente * tcVenta;
 
+  // Predicción dinámica IA (entrenada con histórico 2025–2026) de lo que falta gastar este mes
+  const prediccionMes = predecirRestoDelMes({
+    todosMovimientos,
+    hoy,
+    modo: modoPrediccion,
+    saldoLibreActualCRC: saldoLibreTrasCortesActualesCRC
+  });
+
   // Meta principal de Verny: cubrir el 100% de lo acumulado hoy en tarjetas con efectivo actual sin esperar salario
   const deudaAcumuladaHoyCRC = tarjetas.reduce(
     (acc, t) => acc + t.gastadoAbiertoCRC + (t.pagadoCerrado ? 0 : t.cerradoCRC),
@@ -469,6 +487,7 @@ export function calcularPanoramaActual(config, todosMovimientos, hoy = hoyISO())
     dolaresPorComprar,
     costoDolaresEnCRC,
     saldoLibreTrasCortesActualesCRC,
+    prediccionMes,
     deudaAcumuladaHoyCRC,
     deudaAcumuladaHoyUSD,
     deudaTotalEnCRC,
@@ -493,7 +512,8 @@ export function simularPeriodo({
   fechaDesdeExclusiva,
   fechaHastaInclusiva,
   tcVenta,
-  gastoVariableMensualExtraCRC = 0
+  gastoVariableMensualExtraCRC = 0,
+  modoEscenarioFuturo = "manual"
 }) {
   let crc = saldoInicialCRC;
   let usd = saldoInicialUSD;
@@ -573,9 +593,17 @@ export function simularPeriodo({
           },
           { crc: 0, usd: 0 }
         );
-      // Repartir gasto variable futuro supuesto en la tarjeta principal si se configuró
-      const extraVar =
-        t.ultimos4 === "6461" ? Number(gastoVariableMensualExtraCRC) || 0 : 0;
+      // Repartir gasto variable futuro (estacional entrenado o supuesto manual) en la tarjeta principal
+      const montoVarMes =
+        modoEscenarioFuturo && modoEscenarioFuturo !== "manual"
+          ? predecirGastoVariableMesCompleto(
+              ymCursor,
+              modoEscenarioFuturo,
+              todosMovimientos,
+              ymDeFecha(fechaDesdeExclusiva)
+            )
+          : Number(gastoVariableMensualExtraCRC) || 0;
+      const extraVar = t.ultimos4 === "6461" ? montoVarMes : 0;
       agregarPago(
         fPago,
         `Pago proyectado ${t.banco} ••${t.ultimos4} (${ymCursor})`,
@@ -828,8 +856,9 @@ export function calcularFuturoPenultimoDia(
   config,
   todosMovimientos,
   meses = 6,
-  gastoVariableTarjetasMensualCRC = 350000,
-  hoy = hoyISO()
+  gastoVariableTarjetasMensualCRC = 775043,
+  hoy = hoyISO(),
+  modoEscenarioFuturo = "esperado"
 ) {
   const tcVenta = Number(config.tipoCambio?.venta) || 515;
   const tarjetas = (config.tarjetas || [])
@@ -862,7 +891,8 @@ export function calcularFuturoPenultimoDia(
         fechaDesdeExclusiva: fechaCursor,
         fechaHastaInclusiva: fechaPenultimo,
         tcVenta,
-        gastoVariableMensualExtraCRC: gastoVariableTarjetasMensualCRC
+        gastoVariableMensualExtraCRC: gastoVariableTarjetasMensualCRC,
+        modoEscenarioFuturo
       });
       saldoPenultimoCRC = resumenMes.saldoFinalCRC;
       saldoPenultimoUSD = resumenMes.saldoFinalUSD;
@@ -884,7 +914,8 @@ export function calcularFuturoPenultimoDia(
         fechaDesdeExclusiva: fechaCursor,
         fechaHastaInclusiva: fechaUltimo,
         tcVenta,
-        gastoVariableMensualExtraCRC: gastoVariableTarjetasMensualCRC
+        gastoVariableMensualExtraCRC: gastoVariableTarjetasMensualCRC,
+        modoEscenarioFuturo
       });
       crcCarry = simUltimo.saldoFinalCRC;
       usdCarry = simUltimo.saldoFinalUSD;
@@ -982,7 +1013,9 @@ export function calcularEstadoCategorias(config, todosMovimientos, ymSeleccionad
         m.categoria === cat &&
         !m.reversado &&
         m.tipo !== "traslado" &&
+        m.tipo !== "traslado_multimoney" &&
         m.tipo !== "reverso_interes" &&
+        !m.fijoPagadoId &&
         !m.tasa0Id
       ) {
         if (m.moneda === "USD") gastoMovsUSD += Number(m.monto) || 0;
@@ -996,8 +1029,21 @@ export function calcularEstadoCategorias(config, todosMovimientos, ymSeleccionad
     const totalUSD = gastoMovsUSD + fijoUSD;
 
     const limiteManual = Number(limites[cat]) || 0;
-    const prom3mCRC = mesesConDatos > 0 ? sumaPrev3CRC / mesesConDatos + fijoCRC : fijoCRC;
+    const baseEntrenadaCat =
+      Number(MODELO_BASE_2025_2026.presupuestoVariableCategoriasCRC?.[cat]) || 0;
+    const prom3mCRC =
+      mesesConDatos > 0
+        ? sumaPrev3CRC / mesesConDatos + fijoCRC
+        : baseEntrenadaCat + fijoCRC;
     const presupuestoCRC = limiteManual > 0 ? limiteManual : prom3mCRC;
+    const origenPresupuesto =
+      limiteManual > 0
+        ? "Límite propio"
+        : mesesConDatos > 0
+          ? "Promedio 3m"
+          : baseEntrenadaCat > 0
+            ? "Histórico 25–26"
+            : "Fijos base";
 
     const pctUsado = presupuestoCRC > 0 ? (totalCRC / presupuestoCRC) * 100 : 0;
     // Va más rápido que el mes si el gasto variable ya superó el ritmo del mes por >=15 puntos
@@ -1022,7 +1068,7 @@ export function calcularEstadoCategorias(config, todosMovimientos, ymSeleccionad
       limiteManual,
       prom3mCRC,
       presupuestoCRC,
-      origenPresupuesto: limiteManual > 0 ? "Límite propio" : "Promedio 3m",
+      origenPresupuesto,
       pctUsado,
       avanceMesPct,
       masRapidoQueElMes

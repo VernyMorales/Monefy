@@ -56,7 +56,9 @@ const state = {
   ymCalendario: "",
   diaCalendario: "",
   anioResumen: 2026,
-  gastoVarFuturoCRC: 300000
+  modoPrediccion: localStorage.getItem("monefy_pred_mode") || "esperado",
+  modoEscenarioFuturo: localStorage.getItem("monefy_fut_mode") || "esperado",
+  gastoVarFuturoCRC: 775000
 };
 
 async function iniciarApp() {
@@ -161,7 +163,7 @@ function renderizarTodo(preservarFocoBusqueda = false) {
 
   const hoy = hoyISO();
   const todosMovs = db.getTodosMovimientos();
-  const panorama = calcularPanoramaActual(db.config, todosMovs, hoy);
+  const panorama = calcularPanoramaActual(db.config, todosMovs, hoy, state.modoPrediccion);
   const main = document.getElementById("main-content");
 
   let cursorPos = null;
@@ -200,7 +202,8 @@ function renderizarTodo(preservarFocoBusqueda = false) {
         panorama,
         db.config,
         todosMovs,
-        state.gastoVarFuturoCRC
+        state.gastoVarFuturoCRC,
+        state.modoEscenarioFuturo
       );
       break;
     case "anio":
@@ -689,6 +692,18 @@ function configurarEventosGlobales() {
     }
     if (action === "toggle-privacidad") {
       alternarPrivacidad();
+      return;
+    }
+    if (action === "cambiar-modo-pred") {
+      state.modoPrediccion = target.dataset.modo || "esperado";
+      localStorage.setItem("monefy_pred_mode", state.modoPrediccion);
+      renderizarTodo();
+      return;
+    }
+    if (action === "cambiar-modo-futuro") {
+      state.modoEscenarioFuturo = target.dataset.modo || "esperado";
+      localStorage.setItem("monefy_fut_mode", state.modoEscenarioFuturo);
+      renderizarTodo();
       return;
     }
     if (action === "abrir-saldo") {
