@@ -411,6 +411,36 @@ function mostrarModalAsociarFijo(mov) {
   `);
 }
 
+function mostrarModalPagarFijo(fijoId) {
+  const f = (db.config.gastosFijos || []).find((x) => x.id === fijoId);
+  if (!f) return;
+  const totalCobros = Math.max(1, (f.dias || [15]).length);
+  const sugerido = Number(f.montoPorCobro || (Number(f.monto) || 0) / totalCobros) || 0;
+  abrirModal(`
+    <div class="section-title">
+      <span>✓ Pagar ${f.nombre}</span>
+      <button class="btn btn-sm" data-action="cerrar-modal">✕</button>
+    </div>
+    <form id="form-pagar-fijo" data-id="${f.id}">
+      <div class="form-row">
+        <label>Monto pagado (${f.moneda}) — ajustalo si el recibo vino distinto</label>
+        <input type="number" step="0.01" name="montoPagado" value="${sugerido.toFixed(2)}" required/>
+      </div>
+      <div class="form-row">
+        <label>Fecha de pago</label>
+        <input type="date" name="fechaPago" value="${hoyISO()}" required/>
+      </div>
+      <div style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">
+        🔒 <strong>Anti-duplicado automático:</strong> si además pagaste esto por SINPE Móvil, cuando entre el correo de Gmail por ese mismo monto se fusiona solo con este pago y <strong>nunca</strong> te lo rebaja dos veces.
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="submit" class="btn btn-primary">✓ Pagar y descontar de BAC</button>
+        <button type="button" class="btn" data-action="fijo-ya-en-saldo" data-id="${f.id}">Ya estaba en mi saldo</button>
+      </div>
+    </form>
+  `);
+}
+
 function mostrarModalAjustarTarjeta(ult4) {
   const t = (db.config.tarjetas || []).find((x) => x.ultimos4 === ult4);
   if (!t) return;
@@ -1014,6 +1044,43 @@ function configurarEventosGlobales() {
       }
       return;
     }
+    if (action === "abrir-pagar-fijo") {
+      mostrarModalPagarFijo(target.dataset.id);
+      return;
+    }
+    if (action === "fijo-ya-en-saldo") {
+      const f = (db.config.gastosFijos || []).find((x) => x.id === target.dataset.id);
+      if (!f) return;
+      const ym = ymDeFecha(hoyISO());
+      f.pagadosEnSaldoPorMes = {
+        ...(f.pagadosEnSaldoPorMes || {}),
+        [ym]: (Number(f.pagadosEnSaldoPorMes?.[ym]) || 0) + 1
+      };
+      await db.guardarConfig(db.config);
+      cerrarModal();
+      renderizarTodo();
+      mostrarToast(`${f.nombre} marcado como pagado este mes (sin restar de nuevo)`);
+      return;
+    }
+    if (action === "deshacer-pago-fijo") {
+      const f = (db.config.gastosFijos || []).find((x) => x.id === target.dataset.id);
+      if (!f) return;
+      const ym = ymDeFecha(hoyISO());
+      const listaMes = db.getLedger(ym);
+      const movBoton = listaMes.find((m) => m.fijoPagadoId === f.id && m.origen === "boton_fijo");
+      const movSinpe = listaMes.find((m) => m.fijoPagadoId === f.id && m.origen !== "boton_fijo");
+      if (movBoton) {
+        await db.eliminarMovimiento(movBoton.id, movBoton.fecha);
+      } else if (movSinpe) {
+        await db.agregarOActualizarMovimiento({ ...movSinpe, fijoPagadoId: "" });
+      } else if ((Number(f.pagadosEnSaldoPorMes?.[ym]) || 0) > 0) {
+        f.pagadosEnSaldoPorMes[ym] = Math.max(0, Number(f.pagadosEnSaldoPorMes[ym]) - 1);
+        await db.guardarConfig(db.config);
+      }
+      renderizarTodo();
+      mostrarToast(`Pago de ${f.nombre} revertido`);
+      return;
+    }
     if (action === "abrir-modal-fijo") {
       mostrarModalFijo();
       return;
@@ -1154,6 +1221,43 @@ function configurarEventosGlobales() {
       cerrarModal();
       renderizarTodo();
       mostrarToast(fijoId ? "Asociado al gasto fijo (no se restará doble)" : "Asociación quitada");
+      return;
+    }
+
+    if (form.id === "form-pagar-fijo") {
+      e.preventDefault();
+      const fijoId = form.dataset.id;
+      const f = (db.config.gastosFijos || []).find((x) => x.id === fijoId);
+      if (!f) return;
+      const monto = Number(form.montoPagado.value) || 0;
+      const fecha = form.fechaPago.value || hoyISO();
+      const hora = fecha === hoyISO() ? horaActualCR() : "23:59";
+
+      await db.agregarOActualizarMovimiento({
+        id: `fijopago-${Date.now()}`,
+        fecha,
+        hora,
+        ultimos4: "CUENTA-BAC",
+        medio: "cuenta",
+        comercio: `Pago fijo: ${f.nombre}`,
+        monto,
+        moneda: f.moneda || "CRC",
+        categoria: f.categoria || "Hogar y servicios",
+        tipo: "debito_cuenta",
+        fijoPagadoId: f.id,
+        reversado: false,
+        requiereRevision: false,
+        origen: "boton_fijo"
+      });
+
+      db.config.cuenta = {
+        ...(db.config.cuenta || {}),
+        ultimaConfirmacion: hoyISO()
+      };
+      await db.guardarConfig(db.config);
+      cerrarModal();
+      renderizarTodo();
+      mostrarToast(`${f.nombre} pagado y descontado de BAC`);
       return;
     }
 

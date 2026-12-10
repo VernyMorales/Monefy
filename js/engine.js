@@ -371,6 +371,36 @@ export function detectarIngresosPorAcreditar(config, fechaDesdeExclusiva, hoy) {
   return pendientes;
 }
 
+export function calcularEstadoFijosMes(config, todosMovimientos, ym) {
+  return (config.gastosFijos || []).map((f) => {
+    const totalCobros = Math.max(1, (f.dias || [15]).length);
+    const montoUnitario =
+      Number(f.montoPorCobro || (Number(f.monto) || 0) / totalCobros) || 0;
+    const movsPagados = (todosMovimientos || []).filter(
+      (m) => !m.reversado && ymDeFecha(m.fecha) === ym && m.fijoPagadoId === f.id
+    );
+    const pagosEnSaldoPrevio = Number(f.pagadosEnSaldoPorMes?.[ym]) || 0;
+    const cobrosCubiertos = Math.min(
+      totalCobros,
+      movsPagados.length + pagosEnSaldoPrevio
+    );
+    const cobrosPendientes = Math.max(0, totalCobros - cobrosCubiertos);
+    const conciliadosSinpe = movsPagados.filter(
+      (m) => m.esSinpe || m.conciliadoAutomatico
+    ).length;
+
+    return {
+      ...f,
+      totalCobros,
+      montoUnitario,
+      cobrosCubiertos,
+      cobrosPendientes,
+      conciliadosSinpe,
+      movsPagados
+    };
+  });
+}
+
 /**
  * Calcula todo el panorama del mes actual + alertas + meta de tarjetas al día + dólares por comprar.
  */
@@ -391,6 +421,7 @@ export function calcularPanoramaActual(
 
   const saldoActual = calcularSaldoActualCuenta(config, todosMovimientos);
   const multimoneyActual = calcularSaldoMultiMoney(config, todosMovimientos);
+  const fijosEstadoMes = calcularEstadoFijosMes(config, todosMovimientos, ymHoy);
   const fechaInicioSim = obtenerFechaCorteSimulacion(config, hoy);
   const ingresosPorAcreditar = detectarIngresosPorAcreditar(config, fechaInicioSim, hoy);
 
@@ -478,6 +509,7 @@ export function calcularPanoramaActual(
     tcVenta,
     saldoActual,
     multimoneyActual,
+    fijosEstadoMes,
     ingresosPorAcreditar,
     tarjetas,
     simMes,
@@ -518,20 +550,53 @@ export function simularPeriodo({
   let crc = saldoInicialCRC;
   let usd = saldoInicialUSD;
 
-  // Crédito de fijos y metas ya pagados/transferidos por SINPE después del último saldo (para no restarlos dos veces)
+  // Pre-calcular fechas exactas de cobros fijos pendientes en el mes inicial vs meses futuros
+  const ymInicioSim = ymDeFecha(fechaDesdeExclusiva);
+  const [anioIni, mesIni] = ymInicioSim.split("-").map(Number);
+  const uDiaIni = diasEnMes(anioIni, mesIni);
+  const fijosMesInicial = calcularEstadoFijosMes(config, todosMovimientos, ymInicioSim);
+  const fijosPendientesMesInicialPorFecha = {};
+
+  fijosMesInicial.forEach((f) => {
+    if (f.medio !== "cuenta" || f.cobrosPendientes <= 0) return;
+    const fechasFuturas = (f.dias || [15])
+      .map((d) => `${ymInicioSim}-${String(Math.min(Number(d), uDiaIni)).padStart(2, "0")}`)
+      .filter((isoF) => isoF > fechaDesdeExclusiva && isoF <= fechaHastaInclusiva)
+      .sort();
+
+    // Tomar las últimas N fechas programadas que aún quedan en el mes
+    const seleccionadas = fechasFuturas.slice(
+      Math.max(0, fechasFuturas.length - f.cobrosPendientes)
+    );
+    // Si ya pasaron las fechas teóricas pero el usuario aún NO lo ha marcado pagado, reservarlo mañana
+    const faltantesSinFecha = f.cobrosPendientes - seleccionadas.length;
+    const fechaInmediata = sumarDias(fechaDesdeExclusiva, 1);
+    if (faltantesSinFecha > 0 && fechaInmediata <= fechaHastaInclusiva && ymDeFecha(fechaInmediata) === ymInicioSim) {
+      for (let k = 0; k < faltantesSinFecha; k++) {
+        seleccionadas.unshift(fechaInmediata);
+      }
+    }
+
+    seleccionadas.forEach((isoCobro) => {
+      if (!fijosPendientesMesInicialPorFecha[isoCobro]) {
+        fijosPendientesMesInicialPorFecha[isoCobro] = [];
+      }
+      fijosPendientesMesInicialPorFecha[isoCobro].push({
+        nombre: f.nombre,
+        monto: f.montoUnitario,
+        moneda: f.moneda
+      });
+    });
+  });
+
   const fechaBaseSaldo = config.cuenta?.fechaActualizacion || "1970-01-01";
   const horaBaseSaldo = config.cuenta?.horaActualizacion || "";
-  const creditoFijoPagado = {};
   const creditoMetaPagada = {};
   (todosMovimientos || []).forEach((m) => {
     if (m.reversado || !esPosteriorAMarcaTiempo(m.fecha, m.hora, fechaBaseSaldo, horaBaseSaldo)) {
       return;
     }
     const ymM = ymDeFecha(m.fecha);
-    if (m.fijoPagadoId) {
-      const k = `${ymM}_${m.fijoPagadoId}`;
-      creditoFijoPagado[k] = (creditoFijoPagado[k] || 0) + (Number(m.monto) || 0);
-    }
     if (m.tipo === "traslado_multimoney" && m.direccionMM !== "desde_mm" && m.aplicaAMetaId) {
       const k = `${ymM}_${m.aplicaAMetaId}`;
       creditoMetaPagada[k] = (creditoMetaPagada[k] || 0) + (Number(m.monto) || 0);
@@ -706,46 +771,53 @@ export function simularPeriodo({
     }
 
     // B) GASTOS FIJOS QUE SALEN DE CUENTA
-    (config.gastosFijos || []).forEach((f) => {
-      if (f.medio !== "cuenta") return;
-      const diasCobro = (f.dias || []).map((d) => Math.min(Number(d), uDiaMes));
-      if (diasCobro.includes(dia)) {
-        const cobroBase = Number(f.montoPorCobro || f.monto) || 0;
-        const kCred = `${ym}_${f.id}`;
-        const yaCubierto = Math.min(cobroBase, creditoFijoPagado[kCred] || 0);
-        creditoFijoPagado[kCred] = Math.max(0, (creditoFijoPagado[kCred] || 0) - yaCubierto);
-        const cobro = cobroBase - yaCubierto;
-        if (cobro <= 0.009) return;
-        if (f.moneda === "USD") {
-          totalFijosCuentaUSD += cobro;
-          totalSalidasUSD += cobro;
-          if (usd >= cobro) {
-            usd -= cobro;
-          } else {
-            const faltan = cobro - usd;
-            usd = 0;
-            crc -= faltan * tcVenta;
-          }
-          eventos.push({
-            fecha: iso,
-            tipo: "fijo",
-            concepto: f.nombre,
-            crc: 0,
-            usd: -cobro,
-            saldoCRC: crc
-          });
+    const fijosDelDia =
+      ym === ymInicioSim
+        ? fijosPendientesMesInicialPorFecha[iso] || []
+        : (config.gastosFijos || [])
+            .filter(
+              (f) =>
+                f.medio === "cuenta" &&
+                (f.dias || []).map((d) => Math.min(Number(d), uDiaMes)).includes(dia)
+            )
+            .map((f) => ({
+              nombre: f.nombre,
+              monto: Number(f.montoPorCobro || f.monto) || 0,
+              moneda: f.moneda
+            }));
+
+    fijosDelDia.forEach((f) => {
+      const cobro = f.monto;
+      if (cobro <= 0.009) return;
+      if (f.moneda === "USD") {
+        totalFijosCuentaUSD += cobro;
+        totalSalidasUSD += cobro;
+        if (usd >= cobro) {
+          usd -= cobro;
         } else {
-          crc -= cobro;
-          totalFijosCuentaCRC += cobro;
-          eventos.push({
-            fecha: iso,
-            tipo: "fijo",
-            concepto: f.nombre,
-            crc: -cobro,
-            usd: 0,
-            saldoCRC: crc
-          });
+          const faltan = cobro - usd;
+          usd = 0;
+          crc -= faltan * tcVenta;
         }
+        eventos.push({
+          fecha: iso,
+          tipo: "fijo",
+          concepto: f.nombre,
+          crc: 0,
+          usd: -cobro,
+          saldoCRC: crc
+        });
+      } else {
+        crc -= cobro;
+        totalFijosCuentaCRC += cobro;
+        eventos.push({
+          fecha: iso,
+          tipo: "fijo",
+          concepto: f.nombre,
+          crc: -cobro,
+          usd: 0,
+          saldoCRC: crc
+        });
       }
     });
 

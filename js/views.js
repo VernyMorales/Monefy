@@ -918,14 +918,27 @@ export function renderFijosYMetas(p, config) {
     )
     .join("");
 
-  const fijosHTML = (config.gastosFijos || [])
-    .map(
-      (f) => `
+  const fijosLista = p.fijosEstadoMes || config.gastosFijos || [];
+  const fijosHTML = fijosLista
+    .map((f) => {
+      const totalC = f.totalCobros || 1;
+      const cubiertos = f.cobrosCubiertos || 0;
+      const pendientes = f.cobrosPendientes ?? totalC;
+      const badgeEstado =
+        pendientes === 0
+          ? `<span class="badge badge-ok">✓ Pagado${totalC > 1 ? ` (${cubiertos}/${totalC})` : ""}</span>`
+          : cubiertos > 0
+            ? `<span class="badge badge-warn">${cubiertos}/${totalC} pagados</span>`
+            : `<span class="badge">Pendiente</span>`;
+
+      return `
       <div class="mov-row">
         <div class="mov-top">
           <div>
             <div class="mov-merchant">
               ${esc(f.nombre)}
+              ${badgeEstado}
+              ${f.conciliadosSinpe > 0 ? '<span class="badge badge-blue">SINPE conciliado</span>' : ""}
               ${f.cuentaEnPresupuesto === false ? '<span class="badge">Fuera de presupuesto</span>' : ""}
             </div>
             <div class="mov-meta">
@@ -936,14 +949,26 @@ export function renderFijosYMetas(p, config) {
           <div class="mov-amount">${fmtMonto(f.monto, f.moneda)}/mes</div>
         </div>
         <div class="mov-controls">
+          ${
+            f.medio === "cuenta" && pendientes > 0
+              ? `<button class="btn btn-sm btn-primary" data-action="abrir-pagar-fijo" data-id="${esc(f.id)}">
+                  ✓ Pagar${totalC > 1 ? ` (${fmtMonto(f.montoUnitario, f.moneda)})` : ""}
+                </button>`
+              : ""
+          }
+          ${
+            cubiertos > 0
+              ? `<button class="btn btn-sm" data-action="deshacer-pago-fijo" data-id="${esc(f.id)}">Deshacer pago</button>`
+              : ""
+          }
           <button class="btn btn-sm" data-action="toggle-presupuesto-fijo" data-id="${esc(f.id)}">
             ${f.cuentaEnPresupuesto === false ? "Incluir en presupuesto" : "Excluir de presupuesto"}
           </button>
           <button class="btn btn-sm" data-action="editar-fijo" data-id="${esc(f.id)}">Editar</button>
           <button class="btn btn-sm btn-danger" data-action="eliminar-fijo" data-id="${esc(f.id)}">Eliminar</button>
         </div>
-      </div>`
-    )
+      </div>`;
+    })
     .join("");
 
   return `

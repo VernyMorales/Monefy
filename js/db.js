@@ -6,7 +6,7 @@
  * - Usa Content-Type: text/plain;charset=utf-8 en POST para evitar bloqueos CORS preflight en Apps Script.
  */
 
-import { normalizarPatron, ymDeFecha } from "./format.js";
+import { diferenciaDias, normalizarPatron, ymDeFecha } from "./format.js";
 
 const STORAGE_PREFIX = "monefy_db_v1:";
 const KEY_CONFIG = `${STORAGE_PREFIX}config/main`;
@@ -169,10 +169,71 @@ export class MonefyDB {
     } else {
       lista.unshift(mov);
     }
-    lista.sort((a, b) =>
+    const listaConciliada = this._conciliarListaFijosYSinpe(lista);
+    listaConciliada.sort((a, b) =>
       `${b.fecha} ${b.hora || "00:00"}`.localeCompare(`${a.fecha} ${a.hora || "00:00"}`)
     );
-    await this.guardarLedger(ym, lista);
+    await this.guardarLedger(ym, listaConciliada);
+  }
+
+  /**
+   * Evita cobros dobles cuando el usuario toca "✓ Pagar" en un gasto fijo y además
+   * entra (antes o después) el correo de SINPE Móvil por el mismo monto (±2 días).
+   * Conserva el ID del correo de Gmail para que el cron nocturno tampoco lo vuelva a insertar.
+   */
+  _conciliarListaFijosYSinpe(lista) {
+    const items = [...(lista || [])];
+    const botonesFijo = items.filter(
+      (x) => x.origen === "boton_fijo" && x.fijoPagadoId && !x.reversado && !x.conciliadoAutomatico
+    );
+    if (botonesFijo.length === 0) return items;
+
+    const idsEliminar = new Set();
+
+    for (const bf of botonesFijo) {
+      const candidatoSinpe = items.find(
+        (s) =>
+          s.id !== bf.id &&
+          !idsEliminar.has(s.id) &&
+          s.origen === "gmail" &&
+          (s.esSinpe || s.medio === "cuenta") &&
+          !s.fijoPagadoId &&
+          !s.reversado &&
+          s.tipo !== "traslado" &&
+          s.tipo !== "traslado_multimoney" &&
+          (s.moneda || "CRC") === (bf.moneda || "CRC") &&
+          Math.abs((Number(s.monto) || 0) - (Number(bf.monto) || 0)) <= 50 &&
+          Math.abs(diferenciaDias(s.fecha, bf.fecha)) <= 2
+      );
+
+      if (candidatoSinpe) {
+        // Fusionar sobre el movimiento de Gmail (conservando s.id para deduplicar contra Gmail)
+        const idxSinpe = items.findIndex((x) => x.id === candidatoSinpe.id);
+        if (idxSinpe >= 0) {
+          items[idxSinpe] = {
+            ...candidatoSinpe,
+            comercio: `${bf.comercio} · ${candidatoSinpe.comercio}`,
+            categoria: bf.categoria || candidatoSinpe.categoria,
+            fijoPagadoId: bf.fijoPagadoId,
+            conciliadoAutomatico: true,
+            requiereRevision: false,
+            motivoRevision: ""
+          };
+          idsEliminar.add(bf.id);
+        }
+      }
+    }
+
+    return idsEliminar.size > 0 ? items.filter((x) => !idsEliminar.has(x.id)) : items;
+  }
+
+  async _conciliarTodosLosLedgersYGuardar() {
+    for (const [ym, items] of Object.entries(this.ledgers)) {
+      const conciliada = this._conciliarListaFijosYSinpe(items);
+      if (conciliada.length !== items.length) {
+        await this.guardarLedger(ym, conciliada);
+      }
+    }
   }
 
   async eliminarMovimiento(id, fecha) {
@@ -276,6 +337,7 @@ export class MonefyDB {
           this._persistirLedgerLocal(ym);
         }
       });
+      await this._conciliarTodosLosLedgersYGuardar();
     }
 
     // 2. Cargar config/main desde Drive; si aún no existe en Drive y esta instancia tiene datos reales, subir SOLO config/main
@@ -336,6 +398,7 @@ export class MonefyDB {
           this._persistirLedgerLocal(ym);
         }
       });
+      await this._conciliarTodosLosLedgersYGuardar();
       nuevosLocales = Number(data.nuevos) || 0;
     } else if (Array.isArray(data.movimientos)) {
       // Compatibilidad inmediata con el script anterior si aún no pegaste el nuevo Code.gs
@@ -414,6 +477,7 @@ export class MonefyDB {
     }
 
     for (const ym of mesesTocados) {
+      this.ledgers[ym] = this._conciliarListaFijosYSinpe(this.ledgers[ym]);
       this.ledgers[ym].sort((a, b) =>
         `${b.fecha} ${b.hora || "00:00"}`.localeCompare(`${a.fecha} ${a.hora || "00:00"}`)
       );
