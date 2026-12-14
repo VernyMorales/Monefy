@@ -615,6 +615,7 @@ export function simularPeriodo({
 
   const eventos = [];
   const metasFallidas = [];
+  const saldosPorFecha = {};
 
   // Pre-calcular mapa de pagos de tarjetas que caen en el rango
   const pagosPorFecha = {};
@@ -635,10 +636,26 @@ export function simularPeriodo({
         t.cerradoUSD
       );
     }
+    const extraAbiertoFuturo =
+      modoEscenarioFuturo &&
+      modoEscenarioFuturo !== "manual" &&
+      t.ultimos4 === "6461" &&
+      t.promDiario28CRC < 1000 &&
+      t.diasParaCorte > 0
+        ? Math.round(
+            predecirGastoVariableMesCompleto(
+              t.ymCorteAbierto,
+              modoEscenarioFuturo,
+              todosMovimientos,
+              ymDeFecha(fechaDesdeExclusiva)
+            ) * Math.min(1, t.diasParaCorte / 30)
+          )
+        : 0;
+
     agregarPago(
       t.fechaPagoAbierto,
       `Pago estimado ${t.banco} ••${t.ultimos4}`,
-      t.estimadoAbiertoCRC,
+      t.estimadoAbiertoCRC + extraAbiertoFuturo,
       t.estimadoAbiertoUSD
     );
 
@@ -899,6 +916,7 @@ export function simularPeriodo({
       fechaSaldoMinimo = iso;
     }
 
+    saldosPorFecha[iso] = { crc, usd };
     cursor.setDate(cursor.getDate() + 1);
   }
 
@@ -915,14 +933,15 @@ export function simularPeriodo({
     saldoMinimoCRC,
     fechaSaldoMinimo,
     metasFallidas,
-    eventos
+    eventos,
+    saldosPorFecha
   };
 }
 
 /**
  * Pestaña 2 — FUTURO:
- * Calcula el saldo del PENÚLTIMO día de cada mes en los próximos N meses (después de pagar tarjetas
- * del mes, y mostrando también cuánto queda tras el pago del día 4 del mes siguiente).
+ * Ejecuta UNA SOLA simulación continua de 6 meses (evitando duplicar fijos en bordes de mes)
+ * y extrae el saldo exacto al penúltimo día y al cierre de cada mes.
  */
 export function calcularFuturoPenultimoDia(
   config,
@@ -937,77 +956,59 @@ export function calcularFuturoPenultimoDia(
     .filter((t) => t.uso !== "negocio")
     .map((t) => calcularTarjeta(t, config, todosMovimientos, hoy));
   const saldoHoy = calcularSaldoActualCuenta(config, todosMovimientos);
+  const fechaInicio = obtenerFechaCorteSimulacion(config, hoy);
+
+  const ymFinal = sumarMesesYM(ymDeFecha(hoy), meses - 1);
+  const [anioFin, mesFin] = ymFinal.split("-").map(Number);
+  const fechaFinTotal = `${ymFinal}-${String(diasEnMes(anioFin, mesFin)).padStart(2, "0")}`;
+
+  const simContinua = simularPeriodo({
+    config,
+    tarjetasCalculadas: tarjetas,
+    todosMovimientos,
+    saldoInicialCRC: saldoHoy.crc,
+    saldoInicialUSD: saldoHoy.usd,
+    fechaDesdeExclusiva: fechaInicio,
+    fechaHastaInclusiva: fechaFinTotal,
+    tcVenta,
+    gastoVariableMensualExtraCRC: gastoVariableTarjetasMensualCRC,
+    modoEscenarioFuturo
+  });
 
   const resultados = [];
+  const colchon = Number(config.colchon?.montoCRC) || 975000;
   let ymCursor = ymDeFecha(hoy);
-  let crcCarry = saldoHoy.crc;
-  let usdCarry = saldoHoy.usd;
-  let fechaCursor = obtenerFechaCorteSimulacion(config, hoy);
+  let ultimoVistoCRC = saldoHoy.crc;
+  let ultimoVistoUSD = saldoHoy.usd;
 
   for (let i = 0; i < meses; i++) {
     const [anio, mes] = ymCursor.split("-").map(Number);
-    const penultimoDia = Math.max(1, diasEnMes(anio, mes) - 1);
+    const uDia = diasEnMes(anio, mes);
+    const penultimoDia = Math.max(1, uDia - 1);
     const fechaPenultimo = `${ymCursor}-${String(penultimoDia).padStart(2, "0")}`;
+    const fechaUltimo = `${ymCursor}-${String(uDia).padStart(2, "0")}`;
 
-    let saldoPenultimoCRC = crcCarry;
-    let saldoPenultimoUSD = usdCarry;
-    let resumenMes = null;
+    const snapPenultimo =
+      fechaPenultimo <= fechaInicio
+        ? { crc: ultimoVistoCRC, usd: ultimoVistoUSD }
+        : simContinua.saldosPorFecha[fechaPenultimo] || { crc: ultimoVistoCRC, usd: ultimoVistoUSD };
 
-    if (fechaPenultimo > fechaCursor) {
-      resumenMes = simularPeriodo({
-        config,
-        tarjetasCalculadas: tarjetas,
-        todosMovimientos,
-        saldoInicialCRC: crcCarry,
-        saldoInicialUSD: usdCarry,
-        fechaDesdeExclusiva: fechaCursor,
-        fechaHastaInclusiva: fechaPenultimo,
-        tcVenta,
-        gastoVariableMensualExtraCRC: gastoVariableTarjetasMensualCRC,
-        modoEscenarioFuturo
-      });
-      saldoPenultimoCRC = resumenMes.saldoFinalCRC;
-      saldoPenultimoUSD = resumenMes.saldoFinalUSD;
-      crcCarry = saldoPenultimoCRC;
-      usdCarry = saldoPenultimoUSD;
-      fechaCursor = fechaPenultimo;
-    }
+    const snapUltimo =
+      fechaUltimo <= fechaInicio
+        ? snapPenultimo
+        : simContinua.saldosPorFecha[fechaUltimo] || snapPenultimo;
 
-    // Avanzar el último día del mes para dejar listo el arranque del mes siguiente
-    const fechaUltimo = `${ymCursor}-${String(diasEnMes(anio, mes)).padStart(2, "0")}`;
-    let saldoCierreUltimoDiaCRC = saldoPenultimoCRC;
-    if (fechaUltimo > fechaCursor) {
-      const simUltimo = simularPeriodo({
-        config,
-        tarjetasCalculadas: tarjetas,
-        todosMovimientos,
-        saldoInicialCRC: crcCarry,
-        saldoInicialUSD: usdCarry,
-        fechaDesdeExclusiva: fechaCursor,
-        fechaHastaInclusiva: fechaUltimo,
-        tcVenta,
-        gastoVariableMensualExtraCRC: gastoVariableTarjetasMensualCRC,
-        modoEscenarioFuturo
-      });
-      crcCarry = simUltimo.saldoFinalCRC;
-      usdCarry = simUltimo.saldoFinalUSD;
-      saldoCierreUltimoDiaCRC = crcCarry;
-      fechaCursor = fechaUltimo;
-    }
+    ultimoVistoCRC = snapUltimo.crc;
+    ultimoVistoUSD = snapUltimo.usd;
 
-    const colchon = Number(config.colchon?.montoCRC) || 975000;
     resultados.push({
       ym: ymCursor,
       etiquetaMes: fmtMesAnio(ymCursor),
       fechaPenultimo,
-      saldoPenultimoCRC,
-      saldoPenultimoUSD,
-      saldoCierreUltimoDiaCRC,
-      bajoColchon: saldoPenultimoCRC < colchon,
-      ingresosMesCRC: resumenMes?.totalIngresosCRC || 0,
-      tarjetasMesCRC: resumenMes?.totalPagosTarjetasCRC || 0,
-      fijosMesCRC: resumenMes?.totalFijosCuentaCRC || 0,
-      metasMesCRC: resumenMes?.totalMetasCRC || 0
+      saldoPenultimoCRC: snapPenultimo.crc,
+      saldoPenultimoUSD: snapPenultimo.usd,
+      saldoCierreUltimoDiaCRC: snapUltimo.crc,
+      bajoColchon: snapPenultimo.crc < colchon
     });
 
     ymCursor = sumarMesesYM(ymCursor, 1);
