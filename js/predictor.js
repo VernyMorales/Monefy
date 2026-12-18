@@ -46,6 +46,7 @@ export const MODELO_BASE_2025_2026 = {
     "Car": 35047,
     "Uber Eats": 34133,
     "Health": 7880,
+    "Entretenimiento": 7495,
     "Padel": 7495,
     "Uber": 3439,
     "Phone": 700,

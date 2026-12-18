@@ -700,7 +700,8 @@ export function renderCategorias(config, todosMovimientos, ymSeleccionado, hoy) 
     <div class="card">
       <div class="section-title">
         <span>Presupuesto por categoría — ${fmtMesAnio(ymSeleccionado)}</span>
-        <div style="display:flex; gap:4px;">
+        <div style="display:flex; gap:4px; align-items:center;">
+          <button class="btn btn-sm" data-action="abrir-gestor-categorias">⚙️ Editar</button>
           <button class="btn btn-sm" data-action="cambiar-mes-cat" data-ym="${sumarMesesYM(ymSeleccionado, -1)}">◀</button>
           <button class="btn btn-sm" data-action="cambiar-mes-cat" data-ym="${sumarMesesYM(ymSeleccionado, 1)}">▶</button>
         </div>

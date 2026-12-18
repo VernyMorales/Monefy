@@ -64,12 +64,12 @@
       "Me",
       "Gifts",
       "Health",
-      "Padel",
+      "Entretenimiento",
       "Haircut",
       "Phone",
       "Vacaciones"
     ],
-    "esquemaCategoriasVersion": 2,
+    "esquemaCategoriasVersion": 3,
     "limitesCategoria": {},
     "reglasCategoria": {
       "AUTOMERCADO": "Home-Food",

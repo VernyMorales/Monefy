@@ -1,7 +1,5 @@
 /**
- * MONEFY — Vista icónica del Anillo ("Monefy Ring") con los 14 íconos periféricos,
- * rotación óptima de segmentos para alinear líneas conectoras sin cruces,
- * modo claro/oscuro y filtro interactivo al tocar cualquier ícono.
+ * MONEFY — Vista icónica del Anillo ("Monefy Ring") + Galería de Íconos para Categorías Editables
  */
 
 import { calcularResumenAnual } from "./engine.js";
@@ -25,87 +23,150 @@ function esc(s) {
 }
 
 /**
- * Metadatos visuales y trazos SVG limpios (24x24) para las 15 categorías originales de Monefy
+ * Galería de íconos vectoriales limpios (24x24) para elegir al crear o editar cualquier categoría
  */
-export const META_CATEGORIAS_MONEFY = {
-  Haircut: {
-    color: "#64748b",
-    svg: `<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/>`
+export const ICONOS_GALERIA = {
+  entretenimiento: {
+    etiqueta: "Entretenimiento",
+    svg: `<rect x="2" y="6" width="20" height="12" rx="4"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15" cy="11" r="1"/><circle cx="18" cy="13" r="1"/>`
   },
-  "Home-Food": {
-    color: "#ec4899",
-    svg: `<path d="M5 11l2-6h10l2 6"/><path d="M3 11h18l-2 9H5L3 11z"/><line x1="9" y1="14" x2="9" y2="17"/><line x1="12" y1="14" x2="12" y2="17"/><line x1="15" y1="14" x2="15" y2="17"/>`
+  cine: {
+    etiqueta: "Cine / TV",
+    svg: `<rect x="2" y="4" width="20" height="16" rx="2"/><line x1="7" y1="4" x2="7" y2="20"/><line x1="17" y1="4" x2="17" y2="20"/><line x1="2" y1="12" x2="22" y2="12"/>`
   },
-  "Eating out": {
-    color: "#10b981",
-    svg: `<path d="M7 3v7a3 3 0 0 0 6 0V3"/><line x1="10" y1="3" x2="10" y2="21"/><path d="M17 3v18"/><path d="M17 3c2.5 1.5 2.5 6.5 0 8"/>`
-  },
-  Baggy: {
-    color: "#34d399",
-    svg: `<circle cx="12" cy="14" r="4"/><circle cx="6.5" cy="9.5" r="2"/><circle cx="10" cy="6.5" r="2"/><circle cx="14" cy="6.5" r="2"/><circle cx="17.5" cy="9.5" r="2"/>`
-  },
-  Car: {
-    color: "#6366f1",
-    svg: `<path d="M5 16l1.5-5.5A2 2 0 0 1 8.4 9h7.2a2 2 0 0 1 1.9 1.5L19 16"/><rect x="3" y="15" width="18" height="4" rx="1.5"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/>`
-  },
-  Padel: {
-    color: "#22c55e",
+  padel: {
+    etiqueta: "Deporte / Pádel",
     svg: `<circle cx="10.5" cy="9.5" r="6.5"/><line x1="15.2" y1="14.2" x2="20" y2="19"/><circle cx="19" cy="6" r="2"/>`
   },
-  Health: {
-    color: "#ef4444",
-    svg: `<path d="M14 14.76V5a2 2 0 1 0-4 0v9.76a4 4 0 1 0 4 0z"/><line x1="12" y1="11" x2="12" y2="17"/>`
+  cubiertos: {
+    etiqueta: "Restaurante",
+    svg: `<path d="M7 3v7a3 3 0 0 0 6 0V3"/><line x1="10" y1="3" x2="10" y2="21"/><path d="M17 3v18"/><path d="M17 3c2.5 1.5 2.5 6.5 0 8"/>`
   },
-  Gifts: {
-    color: "#f59e0b",
-    svg: `<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/><line x1="12" y1="8" x2="12" y2="21"/><path d="M12 8H7.5a2.5 2.5 0 1 1 0-5C10 3 12 8 12 8z"/><path d="M12 8h4.5a2.5 2.5 0 1 0 0-5C14 3 12 8 12 8z"/>`
+  super: {
+    etiqueta: "Súper / Canasta",
+    svg: `<path d="M5 11l2-6h10l2 6"/><path d="M3 11h18l-2 9H5L3 11z"/><line x1="9" y1="14" x2="9" y2="17"/><line x1="12" y1="14" x2="12" y2="17"/><line x1="15" y1="14" x2="15" y2="17"/>`
   },
-  Phone: {
-    color: "#8b5cf6",
-    svg: `<rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="11" y1="18" x2="13" y2="18"/>`
-  },
-  Apartamento: {
-    color: "#38bdf8",
-    svg: `<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><rect x="9.5" y="13.5" width="5" height="6.5"/>`
-  },
-  Me: {
-    color: "#a855f7",
-    svg: `<path d="M8.5 3.5L12 6l3.5-2.5L21 6.5l-2 4-2.5-1V20.5h-9V9.5l-2.5 1-2-4 5.5-3z"/>`
-  },
-  Uber: {
-    color: "#eab308",
-    svg: `<path d="M9 6h6l1 3H8l1-3z"/><path d="M5 14l1.5-5h11L19 14"/><rect x="3" y="14" width="18" height="4" rx="1.5"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>`
-  },
-  "Uber Eats": {
-    color: "#f97316",
+  delivery: {
+    etiqueta: "Bebida / Delivery",
     svg: `<path d="M6 4h12l-6 7v7"/><line x1="8" y1="20" x2="16" y2="20"/><circle cx="6" cy="5" r="2"/>`
   },
-  Gasoline: {
-    color: "#f43f5e",
+  cafe: {
+    etiqueta: "Café",
+    svg: `<path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v7a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/>`
+  },
+  mascota: {
+    etiqueta: "Mascota",
+    svg: `<circle cx="12" cy="14" r="4"/><circle cx="6.5" cy="9.5" r="2"/><circle cx="10" cy="6.5" r="2"/><circle cx="14" cy="6.5" r="2"/><circle cx="17.5" cy="9.5" r="2"/>`
+  },
+  carro: {
+    etiqueta: "Carro",
+    svg: `<path d="M5 16l1.5-5.5A2 2 0 0 1 8.4 9h7.2a2 2 0 0 1 1.9 1.5L19 16"/><rect x="3" y="15" width="18" height="4" rx="1.5"/><circle cx="7" cy="19" r="2"/><circle cx="17" cy="19" r="2"/>`
+  },
+  gasolina: {
+    etiqueta: "Gasolina",
     svg: `<rect x="4" y="4" width="10" height="16" rx="1.5"/><line x1="4" y1="10" x2="14" y2="10"/><path d="M14 8h2.5a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V9l-2.5-2.5"/>`
   },
-  Vacaciones: {
-    color: "#06b6d4",
+  taxi: {
+    etiqueta: "Uber / Taxi",
+    svg: `<path d="M9 6h6l1 3H8l1-3z"/><path d="M5 14l1.5-5h11L19 14"/><rect x="3" y="14" width="18" height="4" rx="1.5"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>`
+  },
+  casa: {
+    etiqueta: "Casa / Apto",
+    svg: `<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><rect x="9.5" y="13.5" width="5" height="6.5"/>`
+  },
+  salud: {
+    etiqueta: "Salud",
+    svg: `<path d="M14 14.76V5a2 2 0 1 0-4 0v9.76a4 4 0 1 0 4 0z"/><line x1="12" y1="11" x2="12" y2="17"/>`
+  },
+  regalo: {
+    etiqueta: "Regalo",
+    svg: `<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/><line x1="12" y1="8" x2="12" y2="21"/><path d="M12 8H7.5a2.5 2.5 0 1 1 0-5C10 3 12 8 12 8z"/><path d="M12 8h4.5a2.5 2.5 0 1 0 0-5C14 3 12 8 12 8z"/>`
+  },
+  telefono: {
+    etiqueta: "Teléfono / Subs",
+    svg: `<rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="11" y1="18" x2="13" y2="18"/>`
+  },
+  ropa: {
+    etiqueta: "Ropa / Compras",
+    svg: `<path d="M8.5 3.5L12 6l3.5-2.5L21 6.5l-2 4-2.5-1V20.5h-9V9.5l-2.5 1-2-4 5.5-3z"/>`
+  },
+  tijeras: {
+    etiqueta: "Corte / Cuidado",
+    svg: `<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/>`
+  },
+  avion: {
+    etiqueta: "Viajes",
     svg: `<path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>`
+  },
+  gym: {
+    etiqueta: "Gym / Pesas",
+    svg: `<line x1="6" y1="7" x2="6" y2="17"/><line x1="18" y1="7" x2="18" y2="17"/><line x1="3" y1="9" x2="3" y2="15"/><line x1="21" y1="9" x2="21" y2="15"/><line x1="6" y1="12" x2="18" y2="12"/>`
+  },
+  estrella: {
+    etiqueta: "General",
+    svg: `<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>`
   }
 };
 
-// Los 14 slots en orden estrictamente horario alrededor del centro (190, 223)
-const ORDEN_SLOTS_14 = [
-  { cat: "Haircut", x: 46, y: 42 },
-  { cat: "Home-Food", x: 142, y: 36 },
-  { cat: "Eating out", x: 238, y: 36 },
-  { cat: "Baggy", x: 334, y: 42 },
-  { cat: "Car", x: 342, y: 132 },
-  { cat: "Padel", x: 346, y: 223 },
-  { cat: "Health", x: 342, y: 314 },
-  { cat: "Gifts", x: 334, y: 404 },
-  { cat: "Phone", x: 238, y: 410 },
-  { cat: "Apartamento", x: 142, y: 410 },
-  { cat: "Me", x: 46, y: 404 },
-  { cat: "Uber", x: 38, y: 314 },
-  { cat: "Uber Eats", x: 34, y: 223 },
-  { cat: "Gasoline", x: 38, y: 132 }
+export const PALETA_COLORES_MONEFY = [
+  "#10b981",
+  "#38bdf8",
+  "#ec4899",
+  "#f97316",
+  "#eab308",
+  "#a855f7",
+  "#6366f1",
+  "#ef4444",
+  "#22c55e",
+  "#f43f5e",
+  "#06b6d4",
+  "#64748b"
+];
+
+export const META_CATEGORIAS_POR_DEFECTO = {
+  Haircut: { color: "#64748b", icono: "tijeras" },
+  "Home-Food": { color: "#ec4899", icono: "super" },
+  "Eating out": { color: "#10b981", icono: "cubiertos" },
+  Baggy: { color: "#34d399", icono: "mascota" },
+  Car: { color: "#6366f1", icono: "carro" },
+  Entretenimiento: { color: "#22c55e", icono: "entretenimiento" },
+  Padel: { color: "#22c55e", icono: "padel" },
+  Health: { color: "#ef4444", icono: "salud" },
+  Gifts: { color: "#f59e0b", icono: "regalo" },
+  Phone: { color: "#8b5cf6", icono: "telefono" },
+  Apartamento: { color: "#38bdf8", icono: "casa" },
+  Me: { color: "#a855f7", icono: "ropa" },
+  Uber: { color: "#eab308", icono: "taxi" },
+  "Uber Eats": { color: "#f97316", icono: "delivery" },
+  Gasoline: { color: "#f43f5e", icono: "gasolina" },
+  Vacaciones: { color: "#06b6d4", icono: "avion" }
+};
+
+export function obtenerMetaCategoria(cat, config) {
+  const custom = config?.categoriasMeta?.[cat] || {};
+  const base = META_CATEGORIAS_POR_DEFECTO[cat] || { color: "#10b981", icono: "estrella" };
+  const iconoKey = custom.icono || base.icono || "estrella";
+  const color = custom.color || base.color || "#10b981";
+  const svg = ICONOS_GALERIA[iconoKey]?.svg || ICONOS_GALERIA.estrella.svg;
+  return { color, icono: iconoKey, svg };
+}
+
+// Coordenadas de los 14 lugares alrededor del anillo en orden horario
+const COORDS_SLOTS_14 = [
+  { defaultCat: "Haircut", x: 46, y: 42 },
+  { defaultCat: "Home-Food", x: 142, y: 36 },
+  { defaultCat: "Eating out", x: 238, y: 36 },
+  { defaultCat: "Baggy", x: 334, y: 42 },
+  { defaultCat: "Car", x: 342, y: 132 },
+  { defaultCat: "Entretenimiento", x: 346, y: 223 },
+  { defaultCat: "Health", x: 342, y: 314 },
+  { defaultCat: "Gifts", x: 334, y: 404 },
+  { defaultCat: "Phone", x: 238, y: 410 },
+  { defaultCat: "Apartamento", x: 142, y: 410 },
+  { defaultCat: "Me", x: 46, y: 404 },
+  { defaultCat: "Uber", x: 38, y: 314 },
+  { defaultCat: "Uber Eats", x: 34, y: 223 },
+  { defaultCat: "Gasoline", x: 38, y: 132 }
 ];
 
 function distAngularGrados(a, b) {
@@ -116,7 +177,6 @@ function distAngularGrados(a, b) {
 function arcoDonutPath(cx, cy, rExt, rInt, iniDeg, finDeg) {
   const span = finDeg - iniDeg;
   if (span >= 359.8) {
-    // Círculo completo mediante dos medios arcos
     return [
       arcoDonutPath(cx, cy, rExt, rInt, iniDeg, iniDeg + 179.9),
       arcoDonutPath(cx, cy, rExt, rInt, iniDeg + 179.9, iniDeg + 359.8)
@@ -151,11 +211,16 @@ export function renderAnilloMonefy(config, todosMovimientos, opciones) {
     tcVenta = 515
   } = opciones;
 
-  // 1. Acumular gastos del mes por categoría (CRC equivalente para proporción, guardando CRC y USD reales)
+  const listaCatsConfig = config?.categorias || [];
   const datosCat = {};
-  Object.keys(META_CATEGORIAS_MONEFY).forEach((c) => {
+  listaCatsConfig.forEach((c) => {
     datosCat[c] = { crc: 0, usd: 0, equivCRC: 0, movs: [] };
   });
+
+  const asegurarCat = (c) => {
+    if (!datosCat[c]) datosCat[c] = { crc: 0, usd: 0, equivCRC: 0, movs: [] };
+    return datosCat[c];
+  };
 
   todosMovimientos.forEach((m) => {
     if (
@@ -168,74 +233,91 @@ export function renderAnilloMonefy(config, todosMovimientos, opciones) {
     ) {
       return;
     }
-    if (!incluirFijos && m.fijoPagadoId) return;
-    // Si incluirFijos es true, los fijos ya se suman desde config.gastosFijos abajo para no duplicar
-    if (incluirFijos && m.fijoPagadoId) return;
+    if (m.fijoPagadoId) return;
 
-    const cat = datosCat[m.categoria] ? m.categoria : "Me";
+    const bucket = asegurarCat(m.categoria || listaCatsConfig[0] || "Me");
     const monto = Number(m.monto) || 0;
     if (m.moneda === "USD") {
-      datosCat[cat].usd += monto;
-      datosCat[cat].equivCRC += monto * tcVenta;
+      bucket.usd += monto;
+      bucket.equivCRC += monto * tcVenta;
     } else {
-      datosCat[cat].crc += monto;
-      datosCat[cat].equivCRC += monto;
+      bucket.crc += monto;
+      bucket.equivCRC += monto;
     }
-    datosCat[cat].movs.push(m);
+    bucket.movs.push(m);
   });
 
   if (incluirFijos) {
     (config.gastosFijos || []).forEach((f) => {
       if (f.cuentaEnPresupuesto === false) return;
-      const cat = datosCat[f.categoria] ? f.categoria : "Apartamento";
+      const bucket = asegurarCat(f.categoria || "Apartamento");
       const monto = Number(f.monto) || 0;
       if (f.moneda === "USD") {
-        datosCat[cat].usd += monto;
-        datosCat[cat].equivCRC += monto * tcVenta;
+        bucket.usd += monto;
+        bucket.equivCRC += monto * tcVenta;
       } else {
-        datosCat[cat].crc += monto;
-        datosCat[cat].equivCRC += monto;
+        bucket.crc += monto;
+        bucket.equivCRC += monto;
       }
-      datosCat[cat].movs.push({
+      bucket.movs.push({
         id: f.id,
         comercio: `${f.nombre} (Gasto fijo)`,
         fecha: `${ymSeleccionado}-${String((f.dias || [15])[0]).padStart(2, "0")}`,
         monto,
         moneda: f.moneda || "CRC",
-        categoria: cat,
+        categoria: f.categoria,
         esFijoVirtual: true
       });
     });
   }
 
-  // Si en este mes hubo gasto en "Vacaciones", asignarle temporalmente un slot libre (0%) del anillo
-  const slots = ORDEN_SLOTS_14.map((s) => ({ ...s }));
-  if (datosCat.Vacaciones.equivCRC > 0) {
-    const idxLibre = slots.findIndex((s) => datosCat[s.cat].equivCRC === 0);
-    if (idxLibre >= 0) {
-      slots[idxLibre].cat = "Vacaciones";
+  // Armar los 14 slots periféricos respetando categorías renombradas, nuevas o con gasto en el mes
+  const nombresSlotBase =
+    Array.isArray(config?.anilloSlots) && config.anilloSlots.length === 14
+      ? [...config.anilloSlots]
+      : COORDS_SLOTS_14.map((s) => s.defaultCat);
+
+  const usadas = new Set();
+  const disponibles = listaCatsConfig.filter((c) => !nombresSlotBase.includes(c));
+  const slots = COORDS_SLOTS_14.map((coord, idx) => {
+    let nombre = nombresSlotBase[idx];
+    if (!listaCatsConfig.includes(nombre)) {
+      nombre = disponibles.shift() || listaCatsConfig[idx % Math.max(1, listaCatsConfig.length)] || coord.defaultCat;
     }
-  }
+    usadas.add(nombre);
+    return { cat: nombre, x: coord.x, y: coord.y };
+  });
 
-  const totalEquivCRC = slots.reduce((acc, s) => acc + datosCat[s.cat].equivCRC, 0);
-  const totalPuroCRC = slots.reduce((acc, s) => acc + datosCat[s.cat].crc, 0);
-  const totalPuroUSD = slots.reduce((acc, s) => acc + datosCat[s.cat].usd, 0);
+  // Si alguna categoría fuera de esos 14 tuvo gasto este mes (ej. Vacaciones o una nueva), mostrarla en lugar de un slot en 0%
+  Object.keys(datosCat).forEach((catExtra) => {
+    if (!usadas.has(catExtra) && datosCat[catExtra].equivCRC > 0) {
+      const idxVacio = slots.findIndex((s) => (datosCat[s.cat]?.equivCRC || 0) === 0);
+      if (idxVacio >= 0) {
+        usadas.delete(slots[idxVacio].cat);
+        slots[idxVacio].cat = catExtra;
+        usadas.add(catExtra);
+      }
+    }
+  });
 
-  // Ingresos del mes para mostrar en verde al centro del anillo
+  const todasConGasto = Object.keys(datosCat);
+  const totalEquivCRC = todasConGasto.reduce((acc, c) => acc + datosCat[c].equivCRC, 0);
+  const totalPuroCRC = todasConGasto.reduce((acc, c) => acc + datosCat[c].crc, 0);
+  const totalPuroUSD = todasConGasto.reduce((acc, c) => acc + datosCat[c].usd, 0);
+
   const [anioSel, mesSel] = ymSeleccionado.split("-").map(Number);
   const anual = calcularResumenAnual(config, todosMovimientos, anioSel);
   const infoMesAnual = anual.find((x) => x.mesNumero === mesSel);
-  const ingresosMesCRC = infoMesAnual?.ingresosCRC || (Number(config.ingresos?.salario?.netoQuincenal) || 0) * 2;
+  const ingresosMesCRC =
+    infoMesAnual?.ingresosCRC || (Number(config.ingresos?.salario?.netoQuincenal) || 0) * 2;
 
-  // Coordenadas del centro del anillo
   const cx = 190;
   const cy = 223;
   const rExtBase = 84;
   const rIntBase = 54;
 
-  // Calcular ángulos de cada ícono respecto al centro
   const slotsConAngulo = slots.map((s) => {
-    const d = datosCat[s.cat];
+    const d = asegurarCat(s.cat);
     const pct = totalEquivCRC > 0 ? (d.equivCRC / totalEquivCRC) * 100 : 0;
     const angIcono = (Math.atan2(s.y - cy, s.x - cx) * 180) / Math.PI;
     return { ...s, ...d, pct, angIcono };
@@ -243,7 +325,6 @@ export function renderAnilloMonefy(config, todosMovimientos, opciones) {
 
   const activos = slotsConAngulo.filter((s) => s.equivCRC > 0);
 
-  // Encontrar el ángulo inicial óptimo para que cada tajada apunte lo más directo posible a su ícono
   let mejorStartDeg = -90;
   if (activos.length > 1) {
     let menorCosto = Infinity;
@@ -266,7 +347,6 @@ export function renderAnilloMonefy(config, todosMovimientos, opciones) {
     mejorStartDeg = activos[0].angIcono - 180;
   }
 
-  // Construir segmentos del anillo y líneas conectoras
   let pathsAnillo = "";
   let lineasConectoras = "";
 
@@ -277,7 +357,7 @@ export function renderAnilloMonefy(config, todosMovimientos, opciones) {
     const gap = activos.length > 1 ? 1.2 : 0;
 
     activos.forEach((s) => {
-      const meta = META_CATEGORIAS_MONEFY[s.cat] || { color: "#10b981" };
+      const meta = obtenerMetaCategoria(s.cat, config);
       const span = (s.equivCRC / totalEquivCRC) * 360;
       const ini = angCursor + gap / 2;
       const fin = angCursor + Math.max(gap, span - gap / 2);
@@ -296,7 +376,6 @@ export function renderAnilloMonefy(config, todosMovimientos, opciones) {
           data-cat="${esc(s.cat)}"
         />`;
 
-      // Línea conectora desde el punto del segmento hacia el ícono (si >= 1.5% o está seleccionada)
       if (s.pct >= 1.5 || esSel) {
         const angLinea = activos.length === 1 ? s.angIcono : angCursor + span / 2;
         const radL = (angLinea * Math.PI) / 180;
@@ -326,19 +405,13 @@ export function renderAnilloMonefy(config, todosMovimientos, opciones) {
     });
   }
 
-  // Construir los 14 íconos periféricos interactivos
   const iconosSVG = slotsConAngulo
     .map((s) => {
-      const meta = META_CATEGORIAS_MONEFY[s.cat] || { color: "#94a3b8", svg: "" };
+      const meta = obtenerMetaCategoria(s.cat, config);
       const tieneGasto = s.equivCRC > 0;
       const esSel = categoriaActiva === s.cat;
-      const opacidad = esSel ? 1 : tieneGasto ? 0.96 : 0.4;
-      const pctTexto =
-        s.pct >= 1
-          ? `${Math.round(s.pct)}%`
-          : s.pct > 0
-            ? "<1%"
-            : "";
+      const opacidad = esSel ? 1 : tieneGasto ? 0.96 : 0.42;
+      const pctTexto = s.pct >= 1 ? `${Math.round(s.pct)}%` : s.pct > 0 ? "<1%" : "";
 
       return `
         <g
@@ -385,25 +458,26 @@ export function renderAnilloMonefy(config, todosMovimientos, opciones) {
                   fill="var(--text-muted)"
                   font-size="9.5"
                   font-weight="600"
-                >${esc(s.cat.length > 9 ? s.cat.slice(0, 8) + "…" : s.cat)}</text>`
+                >${esc(s.cat.length > 10 ? s.cat.slice(0, 9) + "…" : s.cat)}</text>`
           }
         </g>`;
     })
     .join("");
 
-  // Texto central del anillo
-  const infoCatSel = categoriaActiva ? datosCat[categoriaActiva] : null;
+  const infoCatSel = categoriaActiva ? asegurarCat(categoriaActiva) : null;
   const pctSel =
     infoCatSel && totalEquivCRC > 0
       ? Math.round((infoCatSel.equivCRC / totalEquivCRC) * 100)
       : 0;
-  const colorSel = META_CATEGORIAS_MONEFY[categoriaActiva]?.color || "var(--accent)";
+  const colorSel = categoriaActiva
+    ? obtenerMetaCategoria(categoriaActiva, config).color
+    : "var(--accent)";
 
   const centroSVG = categoriaActiva
     ? `
       <g style="cursor:pointer;" data-action="limpiar-cat-anillo">
-        <text x="${cx}" y="${cy - 18}" text-anchor="middle" fill="${colorSel}" font-size="12" font-weight="800">
-          ${esc(categoriaActiva)} (${pctSel}%)
+        <text x="${cx}" y="${cy - 18}" text-anchor="middle" fill="${colorSel}" font-size="11.5" font-weight="800">
+          ${esc(categoriaActiva.length > 14 ? categoriaActiva.slice(0, 13) + "…" : categoriaActiva)} (${pctSel}%)
         </text>
         <text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="var(--text)" font-family="var(--font-mono)" font-size="15.5" font-weight="800">
           ${fmtCRC(infoCatSel?.crc || 0)}
@@ -429,7 +503,6 @@ export function renderAnilloMonefy(config, todosMovimientos, opciones) {
         }
       </g>`;
 
-  // Panel inferior: detalle de la categoría seleccionada o ranking limpio de las activas
   let panelInferiorHTML = "";
   if (categoriaActiva && infoCatSel) {
     const baseHist =
@@ -475,8 +548,13 @@ export function renderAnilloMonefy(config, todosMovimientos, opciones) {
         }
       </div>`;
   } else {
-    const ranking = [...slotsConAngulo]
-      .filter((s) => s.equivCRC > 0)
+    const ranking = Object.keys(datosCat)
+      .filter((c) => datosCat[c].equivCRC > 0)
+      .map((c) => ({
+        cat: c,
+        ...datosCat[c],
+        pct: totalEquivCRC > 0 ? (datosCat[c].equivCRC / totalEquivCRC) * 100 : 0
+      }))
       .sort((a, b) => b.equivCRC - a.equivCRC);
 
     panelInferiorHTML = `
@@ -491,7 +569,7 @@ export function renderAnilloMonefy(config, todosMovimientos, opciones) {
             : `<div class="mov-list">
                 ${ranking
                   .map((r) => {
-                    const col = META_CATEGORIAS_MONEFY[r.cat]?.color || "#10b981";
+                    const col = obtenerMetaCategoria(r.cat, config).color;
                     return `
                     <div class="mov-row" style="padding:9px 0; cursor:pointer;" data-action="toggle-cat-anillo" data-cat="${esc(r.cat)}">
                       <div class="mov-top" style="align-items:center;">
@@ -525,7 +603,7 @@ export function renderAnilloMonefy(config, todosMovimientos, opciones) {
         <button class="btn btn-sm" data-action="cambiar-mes-anillo" data-ym="${sumarMesesYM(ymSeleccionado, 1)}">▶</button>
       </div>
 
-      <div style="display:flex; justify-content:center; gap:6px; margin-bottom:4px;">
+      <div style="display:flex; justify-content:center; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
         <button
           class="btn btn-sm ${!incluirFijos ? "btn-primary" : ""}"
           data-action="modo-anillo-fijos"
@@ -539,6 +617,9 @@ export function renderAnilloMonefy(config, todosMovimientos, opciones) {
           data-fijos="1"
         >
           🏠 Todo (con fijos)
+        </button>
+        <button class="btn btn-sm" data-action="abrir-gestor-categorias" title="Editar o crear categorías">
+          ⚙️ Categorías
         </button>
       </div>
 

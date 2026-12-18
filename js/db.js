@@ -26,7 +26,7 @@ export const CATEGORIAS_MONEFY_V2 = [
   "Me",
   "Gifts",
   "Health",
-  "Padel",
+  "Entretenimiento",
   "Haircut",
   "Phone",
   "Vacaciones"
@@ -40,7 +40,8 @@ const MAPA_CATEGORIAS_V1_A_V2 = {
   "Hogar y servicios": "Apartamento",
   "Compras y ropa": "Me",
   "Suscripciones y seguros": "Phone",
-  "Entretenimiento": "Padel",
+  "Entretenimiento": "Entretenimiento",
+  "Padel": "Entretenimiento",
   "Viajes": "Vacaciones",
   "Otros": "Me"
 };
@@ -95,9 +96,11 @@ const REGLAS_MONEFY_V2 = {
   "ADIDAS": "Me",
   "AMAZON": "Me",
   "HUGO BOSS": "Me",
-  "PADEL": "Padel",
-  "CINEPOLIS": "Padel",
-  "CINEMARK": "Padel",
+  "PADEL": "Entretenimiento",
+  "CINEPOLIS": "Entretenimiento",
+  "CINEMARK": "Entretenimiento",
+  "STEAM": "Entretenimiento",
+  "PLAYSTATION": "Entretenimiento",
   "AIRBNB": "Vacaciones",
   "BOOKING": "Vacaciones",
   "COPA AIR": "Vacaciones",
@@ -333,7 +336,11 @@ export class MonefyDB {
 
   _normalizarCategoriaItem(m) {
     if (!m || m.tipo === "traslado" || m.tipo === "traslado_multimoney") return m;
-    const catsValidas = new Set(CATEGORIAS_MONEFY_V2);
+    const listaConfig =
+      Array.isArray(this.config?.categorias) && this.config.categorias.length > 0
+        ? this.config.categorias
+        : CATEGORIAS_MONEFY_V2;
+    const catsValidas = new Set(listaConfig);
     if (catsValidas.has(m.categoria)) return m;
 
     const porRegla = this.categorizarSegunReglas(m.comercio || "");
@@ -342,24 +349,43 @@ export class MonefyDB {
     }
     const comNorm = normalizarPatron(m.comercio || "");
     if (comNorm.includes("UBER EATS") || comNorm.includes("PEDIDOSYA")) {
-      return { ...m, categoria: "Uber Eats" };
+      return { ...m, categoria: catsValidas.has("Uber Eats") ? "Uber Eats" : listaConfig[0] };
     }
     if (comNorm.includes("UBER") || comNorm.includes("DIDI")) {
-      return { ...m, categoria: "Uber" };
+      return { ...m, categoria: catsValidas.has("Uber") ? "Uber" : listaConfig[0] };
     }
     if (comNorm.includes("BAGGY")) {
-      return { ...m, categoria: "Baggy" };
+      return { ...m, categoria: catsValidas.has("Baggy") ? "Baggy" : listaConfig[0] };
     }
     if (comNorm.includes("PELO") || comNorm.includes("BARBER")) {
-      return { ...m, categoria: "Haircut" };
+      return { ...m, categoria: catsValidas.has("Haircut") ? "Haircut" : listaConfig[0] };
     }
-    const mapeada = MAPA_CATEGORIAS_V1_A_V2[m.categoria] || "Me";
-    return { ...m, categoria: mapeada };
+    const mapeada = MAPA_CATEGORIAS_V1_A_V2[m.categoria];
+    return {
+      ...m,
+      categoria: mapeada && catsValidas.has(mapeada) ? mapeada : catsValidas.has("Me") ? "Me" : listaConfig[0]
+    };
   }
 
   async _migrarEsquemaCategoriasV2() {
     if (!this.config) return;
-    if (Number(this.config.esquemaCategoriasVersion) >= 2) return;
+    const ver = Number(this.config.esquemaCategoriasVersion) || 1;
+    if (ver >= 3) return;
+
+    if (ver === 2) {
+      // Migración rápida v2 -> v3: renombrar Padel -> Entretenimiento respetando cualquier personalización
+      this.config.esquemaCategoriasVersion = 3;
+      if ((this.config.categorias || []).includes("Padel")) {
+        await this.renombrarOEditarCategoria("Padel", {
+          nuevoNombre: "Entretenimiento",
+          color: "#22c55e",
+          icono: "entretenimiento"
+        });
+      } else {
+        await this.guardarConfig(this.config);
+      }
+      return;
+    }
 
     this.config.categorias = [...CATEGORIAS_MONEFY_V2];
     this.config.reglasCategoria = {
@@ -395,17 +421,130 @@ export class MonefyDB {
       return { ...f, categoria: nuevaCat };
     });
 
-    // Migrar límites manuales si existían
     const nuevosLimites = {};
     Object.entries(this.config.limitesCategoria || {}).forEach(([k, val]) => {
       const dest = CATEGORIAS_MONEFY_V2.includes(k) ? k : MAPA_CATEGORIAS_V1_A_V2[k];
       if (dest && Number(val) > 0) nuevosLimites[dest] = Number(val);
     });
     this.config.limitesCategoria = nuevosLimites;
-    this.config.esquemaCategoriasVersion = 2;
+    this.config.esquemaCategoriasVersion = 3;
 
     await this.guardarConfig(this.config);
     await this._conciliarTodosLosLedgersYGuardar();
+  }
+
+  /**
+   * Crea una nueva categoría en config/main con su color e ícono para el Anillo.
+   */
+  async agregarCategoria(nombre, color = "#10b981", icono = "estrella", ponerEnAnillo = false) {
+    const limpio = String(nombre || "").trim();
+    if (!limpio) return;
+    const actuales = this.config.categorias || [];
+    if (!actuales.includes(limpio)) {
+      this.config.categorias = [...actuales, limpio];
+    }
+    this.config.categoriasMeta = {
+      ...(this.config.categoriasMeta || {}),
+      [limpio]: { color, icono }
+    };
+    if (ponerEnAnillo && Array.isArray(this.config.anilloSlots)) {
+      this.config.anilloSlots[this.config.anilloSlots.length - 1] = limpio;
+    }
+    await this.guardarConfig(this.config);
+  }
+
+  /**
+   * Renombra una categoría y/o cambia su color e ícono, actualizando automáticamente
+   * todos los movimientos históricos, gastos fijos, reglas de comercios, límites y el anillo.
+   */
+  async renombrarOEditarCategoria(nombreActual, { nuevoNombre, color, icono }) {
+    const dest = String(nuevoNombre || nombreActual).trim();
+    if (!dest) return;
+
+    const cambioNombre = dest !== nombreActual;
+    if (cambioNombre) {
+      // Si ya existía dest, fusiona; si no, reemplaza en la misma posición
+      const lista = this.config.categorias || [];
+      if (lista.includes(dest)) {
+        this.config.categorias = lista.filter((c) => c !== nombreActual);
+      } else {
+        this.config.categorias = lista.map((c) => (c === nombreActual ? dest : c));
+      }
+
+      if (Array.isArray(this.config.anilloSlots)) {
+        this.config.anilloSlots = this.config.anilloSlots.map((c) =>
+          c === nombreActual ? dest : c
+        );
+      }
+
+      // Actualizar fijos
+      this.config.gastosFijos = (this.config.gastosFijos || []).map((f) =>
+        f.categoria === nombreActual ? { ...f, categoria: dest } : f
+      );
+
+      // Actualizar reglas de comercios
+      const nuevasReglas = {};
+      Object.entries(this.config.reglasCategoria || {}).forEach(([pat, cat]) => {
+        nuevasReglas[pat] = cat === nombreActual ? dest : cat;
+      });
+      this.config.reglasCategoria = nuevasReglas;
+
+      // Actualizar límites
+      if (this.config.limitesCategoria?.[nombreActual] !== undefined) {
+        const valAnt = this.config.limitesCategoria[nombreActual];
+        delete this.config.limitesCategoria[nombreActual];
+        if (!this.config.limitesCategoria[dest]) {
+          this.config.limitesCategoria[dest] = valAnt;
+        }
+      }
+
+      // Actualizar todos los ledgers
+      for (const [ym, items] of Object.entries(this.ledgers)) {
+        let tocoMes = false;
+        const nuevosItems = (items || []).map((m) => {
+          if (m.categoria === nombreActual) {
+            tocoMes = true;
+            return { ...m, categoria: dest };
+          }
+          return m;
+        });
+        if (tocoMes) {
+          await this.guardarLedger(ym, nuevosItems);
+        }
+      }
+    }
+
+    const metaPrev = this.config.categoriasMeta?.[nombreActual] || {};
+    if (cambioNombre && this.config.categoriasMeta?.[nombreActual]) {
+      delete this.config.categoriasMeta[nombreActual];
+    }
+    this.config.categoriasMeta = {
+      ...(this.config.categoriasMeta || {}),
+      [dest]: {
+        color: color || metaPrev.color || "#10b981",
+        icono: icono || metaPrev.icono || ""
+      }
+    };
+
+    await this.guardarConfig(this.config);
+  }
+
+  /**
+   * Elimina una categoría reasignando sus movimientos y fijos a una categoría de respaldo.
+   */
+  async eliminarCategoria(nombreEliminar, categoriaRespaldo = "Me") {
+    const actuales = this.config.categorias || [];
+    if (actuales.length <= 1) return;
+    const respaldo =
+      actuales.find((c) => c !== nombreEliminar && c === categoriaRespaldo) ||
+      actuales.find((c) => c !== nombreEliminar);
+
+    await this.renombrarOEditarCategoria(nombreEliminar, { nuevoNombre: respaldo });
+    this.config.categorias = (this.config.categorias || []).filter((c) => c !== nombreEliminar);
+    if (this.config.categoriasMeta?.[nombreEliminar]) {
+      delete this.config.categoriasMeta[nombreEliminar];
+    }
+    await this.guardarConfig(this.config);
   }
 
   async eliminarMovimiento(id, fecha) {

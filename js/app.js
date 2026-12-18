@@ -12,7 +12,12 @@ import {
   hoyISO,
   ymDeFecha
 } from "./format.js";
-import { renderAnilloMonefy } from "./monefy-ring.js";
+import {
+  ICONOS_GALERIA,
+  obtenerMetaCategoria,
+  PALETA_COLORES_MONEFY,
+  renderAnilloMonefy
+} from "./monefy-ring.js";
 import {
   renderAnio,
   renderCalendario,
@@ -688,6 +693,112 @@ function mostrarModalFijo(fijoExistente = null) {
   `);
 }
 
+function mostrarModalGestorCategorias() {
+  const cats = db.config.categorias || [];
+  const filas = cats
+    .map((c) => {
+      const meta = obtenerMetaCategoria(c, db.config);
+      return `
+      <div class="mov-row" style="padding:9px 0;">
+        <div class="mov-top" style="align-items:center;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span style="width:34px; height:34px; border-radius:999px; border:1.5px solid ${meta.color}; display:inline-grid; place-items:center;">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="${meta.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                ${meta.svg}
+              </svg>
+            </span>
+            <span style="font-weight:700; font-size:14px;">${c}</span>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-sm" data-action="abrir-editar-categoria" data-cat="${c}">Editar</button>
+            ${
+              cats.length > 1
+                ? `<button type="button" class="btn btn-sm btn-danger" data-action="eliminar-categoria" data-cat="${c}">✕</button>`
+                : ""
+            }
+          </div>
+        </div>
+      </div>`;
+    })
+    .join("");
+
+  abrirModal(`
+    <div class="section-title">
+      <span>Categorías (${cats.length})</span>
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="btn btn-sm btn-primary" data-action="abrir-nueva-categoria">+ Nueva</button>
+        <button type="button" class="btn btn-sm" data-action="cerrar-modal">✕</button>
+      </div>
+    </div>
+    <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">
+      Al renombrar una categoría se actualizan solos tus movimientos, fijos, reglas de correo y el anillo.
+    </div>
+    <div class="mov-list">${filas}</div>
+  `);
+}
+
+function mostrarModalEditarCategoria(catActual = "") {
+  const esEdicion = Boolean(catActual);
+  const meta = esEdicion
+    ? obtenerMetaCategoria(catActual, db.config)
+    : { color: "#10b981", icono: "estrella" };
+
+  const swatchesHTML = PALETA_COLORES_MONEFY.map(
+    (col) => `
+      <button
+        type="button"
+        data-action="elegir-color-cat"
+        data-color="${col}"
+        style="width:28px; height:28px; border-radius:999px; background:${col}; border:${meta.color.toLowerCase() === col.toLowerCase() ? "3px solid var(--text)" : "2px solid transparent"}; cursor:pointer;"
+      ></button>`
+  ).join("");
+
+  const iconosHTML = Object.entries(ICONOS_GALERIA)
+    .map(
+      ([key, info]) => `
+      <button
+        type="button"
+        data-action="elegir-icono-cat"
+        data-icono="${key}"
+        title="${info.etiqueta}"
+        style="padding:8px; border-radius:12px; border:${meta.icono === key ? "2px solid var(--accent)" : "1px solid var(--border)"}; background:${meta.icono === key ? "var(--accent-soft)" : "var(--bg-elevated)"}; color:var(--text); cursor:pointer; display:grid; place-items:center;"
+      >
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          ${info.svg}
+        </svg>
+      </button>`
+    )
+    .join("");
+
+  abrirModal(`
+    <div class="section-title">
+      <span>${esEdicion ? `Editar "${catActual}"` : "Nueva categoría"}</span>
+      <button type="button" class="btn btn-sm" data-action="abrir-gestor-categorias">← Volver</button>
+    </div>
+    <form id="form-categoria" data-cat-actual="${catActual}">
+      <div class="form-row">
+        <label>Nombre de la categoría</label>
+        <input type="text" name="nombre" value="${catActual}" placeholder="Ej. Entretenimiento" required/>
+      </div>
+      <div class="form-row">
+        <label>Color</label>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          ${swatchesHTML}
+          <input type="color" name="color" value="${meta.color}" style="width:38px; height:32px; padding:2px; border-radius:8px; cursor:pointer;"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Ícono para el Anillo</label>
+        <input type="hidden" name="icono" value="${meta.icono}"/>
+        <div style="display:grid; grid-template-columns:repeat(6, 1fr); gap:6px;">
+          ${iconosHTML}
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">${esEdicion ? "Guardar cambios" : "Crear categoría"}</button>
+    </form>
+  `);
+}
+
 /* ==================== EVENTOS GLOBALES ==================== */
 function configurarEventosGlobales() {
   // Navegación barra inferior
@@ -963,6 +1074,56 @@ function configurarEventosGlobales() {
     if (action === "limpiar-cat-anillo") {
       state.anilloCategoriaActiva = "";
       renderizarTodo();
+      return;
+    }
+    if (action === "abrir-gestor-categorias") {
+      mostrarModalGestorCategorias();
+      return;
+    }
+    if (action === "abrir-nueva-categoria") {
+      mostrarModalEditarCategoria("");
+      return;
+    }
+    if (action === "abrir-editar-categoria") {
+      mostrarModalEditarCategoria(target.dataset.cat || "");
+      return;
+    }
+    if (action === "elegir-color-cat") {
+      const form = document.getElementById("form-categoria");
+      if (form && target.dataset.color) {
+        form.color.value = target.dataset.color;
+        form.querySelectorAll('[data-action="elegir-color-cat"]').forEach((b) => {
+          b.style.border =
+            b.dataset.color === target.dataset.color
+              ? "3px solid var(--text)"
+              : "2px solid transparent";
+        });
+      }
+      return;
+    }
+    if (action === "elegir-icono-cat") {
+      const form = document.getElementById("form-categoria");
+      if (form && target.dataset.icono) {
+        form.icono.value = target.dataset.icono;
+        form.querySelectorAll('[data-action="elegir-icono-cat"]').forEach((b) => {
+          const sel = b.dataset.icono === target.dataset.icono;
+          b.style.border = sel ? "2px solid var(--accent)" : "1px solid var(--border)";
+          b.style.background = sel ? "var(--accent-soft)" : "var(--bg-elevated)";
+        });
+      }
+      return;
+    }
+    if (action === "eliminar-categoria") {
+      const cat = target.dataset.cat;
+      if (!cat) return;
+      if (!confirm(`¿Eliminar la categoría "${cat}"? Sus movimientos pasarán a otra categoría activa.`)) {
+        return;
+      }
+      await db.eliminarCategoria(cat, "Me");
+      if (state.anilloCategoriaActiva === cat) state.anilloCategoriaActiva = "";
+      mostrarModalGestorCategorias();
+      renderizarTodo();
+      mostrarToast(`Categoría "${cat}" eliminada`);
       return;
     }
     if (action === "abrir-modal-tasa0") {
@@ -1521,6 +1682,29 @@ function configurarEventosGlobales() {
       form.tc.value = tc.toFixed(2);
       renderizarTodo();
       mostrarToast("Operación guardada (actualiza saldos sin contar como gasto)");
+      return;
+    }
+
+    if (form.id === "form-categoria") {
+      e.preventDefault();
+      const catActual = form.dataset.catActual || "";
+      const nuevoNombre = form.nombre.value.trim();
+      const color = form.color.value || "#10b981";
+      const icono = form.icono.value || "estrella";
+      if (!nuevoNombre) return;
+
+      if (catActual) {
+        await db.renombrarOEditarCategoria(catActual, { nuevoNombre, color, icono });
+        if (state.anilloCategoriaActiva === catActual) {
+          state.anilloCategoriaActiva = nuevoNombre;
+        }
+        mostrarToast(`Categoría actualizada a "${nuevoNombre}"`);
+      } else {
+        await db.agregarCategoria(nuevoNombre, color, icono, false);
+        mostrarToast(`Categoría "${nuevoNombre}" creada`);
+      }
+      mostrarModalGestorCategorias();
+      renderizarTodo();
     }
   });
 }
