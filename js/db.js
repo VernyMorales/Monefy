@@ -14,6 +14,96 @@ const KEY_LEDGER_PREFIX = `${STORAGE_PREFIX}ledger/`;
 const KEY_CREDS = `${STORAGE_PREFIX}creds`;
 const KEY_SYNC_META = `${STORAGE_PREFIX}sync_meta`;
 
+export const CATEGORIAS_MONEFY_V2 = [
+  "Eating out",
+  "Home-Food",
+  "Uber Eats",
+  "Gasoline",
+  "Uber",
+  "Car",
+  "Apartamento",
+  "Baggy",
+  "Me",
+  "Gifts",
+  "Health",
+  "Padel",
+  "Haircut",
+  "Phone",
+  "Vacaciones"
+];
+
+const MAPA_CATEGORIAS_V1_A_V2 = {
+  "Comida y súper": "Home-Food",
+  "Restaurantes y salidas": "Eating out",
+  "Transporte": "Gasoline",
+  "Salud": "Health",
+  "Hogar y servicios": "Apartamento",
+  "Compras y ropa": "Me",
+  "Suscripciones y seguros": "Phone",
+  "Entretenimiento": "Padel",
+  "Viajes": "Vacaciones",
+  "Otros": "Me"
+};
+
+const REGLAS_MONEFY_V2 = {
+  "AUTOMERCADO": "Home-Food",
+  "AUTO MERCADO": "Home-Food",
+  "MAS X MENOS": "Home-Food",
+  "MASXMENOS": "Home-Food",
+  "WALMART": "Home-Food",
+  "PRICESMART": "Home-Food",
+  "PALI": "Home-Food",
+  "MAXI PALI": "Home-Food",
+  "FRESH MARKET": "Home-Food",
+  "AMPM": "Home-Food",
+  "VINDI": "Home-Food",
+  "UBER EATS": "Uber Eats",
+  "UBER *EATS": "Uber Eats",
+  "PEDIDOSYA": "Uber Eats",
+  "STARBUCKS": "Eating out",
+  "MCDONALDS": "Eating out",
+  "KFC": "Eating out",
+  "SUBWAY": "Eating out",
+  "SPOON": "Eating out",
+  "UBER": "Uber",
+  "DIDI": "Uber",
+  "DELTA": "Gasoline",
+  "UNO ": "Gasoline",
+  "PUMA ENERGY": "Gasoline",
+  "SERVICENTRO": "Gasoline",
+  "COMPASS": "Car",
+  "QUICK PASS": "Car",
+  "DEKRA": "Car",
+  "FISCHEL": "Health",
+  "LA BOMBA": "Health",
+  "SUCRE": "Health",
+  "FARMACIA": "Health",
+  "VETERINARIA": "Baggy",
+  "LA VETE": "Baggy",
+  "SPOTIFY": "Phone",
+  "GOOGLE": "Phone",
+  "KOLBI": "Phone",
+  "LIBERTY": "Phone",
+  "CLARO": "Phone",
+  "CNFL": "Apartamento",
+  "ESPH": "Apartamento",
+  "AYA": "Apartamento",
+  "EPA": "Apartamento",
+  "PEQUENO MUNDO": "Apartamento",
+  "ZARA": "Me",
+  "NIKE": "Me",
+  "ADIDAS": "Me",
+  "AMAZON": "Me",
+  "HUGO BOSS": "Me",
+  "PADEL": "Padel",
+  "CINEPOLIS": "Padel",
+  "CINEMARK": "Padel",
+  "AIRBNB": "Vacaciones",
+  "BOOKING": "Vacaciones",
+  "COPA AIR": "Vacaciones",
+  "AVIANCA": "Vacaciones"
+};
+
 export class MonefyDB {
   constructor() {
     this.config = null;
@@ -85,6 +175,9 @@ export class MonefyDB {
         this._guardarMeta({ estado: "error", ultimoError: err.message });
       }
     }
+
+    // 4. Asegurar migración automática al esquema de categorías originales de Monefy (v2)
+    await this._migrarEsquemaCategoriasV2();
   }
 
   _cargarLedgersLocales() {
@@ -229,11 +322,90 @@ export class MonefyDB {
 
   async _conciliarTodosLosLedgersYGuardar() {
     for (const [ym, items] of Object.entries(this.ledgers)) {
-      const conciliada = this._conciliarListaFijosYSinpe(items);
-      if (conciliada.length !== items.length) {
+      const normalizada = (items || []).map((m) => this._normalizarCategoriaItem(m));
+      const conciliada = this._conciliarListaFijosYSinpe(normalizada);
+      const huboCambioCat = normalizada.some((m, idx) => m.categoria !== items[idx]?.categoria);
+      if (conciliada.length !== items.length || huboCambioCat) {
         await this.guardarLedger(ym, conciliada);
       }
     }
+  }
+
+  _normalizarCategoriaItem(m) {
+    if (!m || m.tipo === "traslado" || m.tipo === "traslado_multimoney") return m;
+    const catsValidas = new Set(CATEGORIAS_MONEFY_V2);
+    if (catsValidas.has(m.categoria)) return m;
+
+    const porRegla = this.categorizarSegunReglas(m.comercio || "");
+    if (porRegla && catsValidas.has(porRegla)) {
+      return { ...m, categoria: porRegla };
+    }
+    const comNorm = normalizarPatron(m.comercio || "");
+    if (comNorm.includes("UBER EATS") || comNorm.includes("PEDIDOSYA")) {
+      return { ...m, categoria: "Uber Eats" };
+    }
+    if (comNorm.includes("UBER") || comNorm.includes("DIDI")) {
+      return { ...m, categoria: "Uber" };
+    }
+    if (comNorm.includes("BAGGY")) {
+      return { ...m, categoria: "Baggy" };
+    }
+    if (comNorm.includes("PELO") || comNorm.includes("BARBER")) {
+      return { ...m, categoria: "Haircut" };
+    }
+    const mapeada = MAPA_CATEGORIAS_V1_A_V2[m.categoria] || "Me";
+    return { ...m, categoria: mapeada };
+  }
+
+  async _migrarEsquemaCategoriasV2() {
+    if (!this.config) return;
+    if (Number(this.config.esquemaCategoriasVersion) >= 2) return;
+
+    this.config.categorias = [...CATEGORIAS_MONEFY_V2];
+    this.config.reglasCategoria = {
+      ...REGLAS_MONEFY_V2,
+      ...Object.fromEntries(
+        Object.entries(this.config.reglasCategoria || {}).map(([pat, cat]) => [
+          pat,
+          CATEGORIAS_MONEFY_V2.includes(cat) ? cat : MAPA_CATEGORIAS_V1_A_V2[cat] || "Me"
+        ])
+      ),
+      ...REGLAS_MONEFY_V2
+    };
+
+    // Migrar gastos fijos a sus categorías originales exactas
+    this.config.gastosFijos = (this.config.gastosFijos || []).map((f) => {
+      const n = normalizarPatron(`${f.id || ""} ${f.nombre || ""}`);
+      let nuevaCat = f.categoria;
+      if (n.includes("BAGGY") || n.includes("MASCOTA")) nuevaCat = "Baggy";
+      else if (n.includes("PELO") || n.includes("HAIRCUT")) nuevaCat = "Haircut";
+      else if (n.includes("CARRO") || n.includes("MAZDA")) nuevaCat = "Car";
+      else if (n.includes("CELULAR") || n.includes("SPOTIFY") || n.includes("GOOGLE")) nuevaCat = "Phone";
+      else if (
+        n.includes("ALQUILER") ||
+        n.includes("LIMPIEZA") ||
+        n.includes("MANTENIMIENTO") ||
+        n.includes("LUZ") ||
+        n.includes("AGUA")
+      ) {
+        nuevaCat = "Apartamento";
+      } else if (!CATEGORIAS_MONEFY_V2.includes(nuevaCat)) {
+        nuevaCat = MAPA_CATEGORIAS_V1_A_V2[nuevaCat] || "Apartamento";
+      }
+      return { ...f, categoria: nuevaCat };
+    });
+
+    // Migrar límites manuales si existían
+    const nuevosLimites = {};
+    Object.entries(this.config.limitesCategoria || {}).forEach(([k, val]) => {
+      const dest = CATEGORIAS_MONEFY_V2.includes(k) ? k : MAPA_CATEGORIAS_V1_A_V2[k];
+      if (dest && Number(val) > 0) nuevosLimites[dest] = Number(val);
+    });
+    this.config.limitesCategoria = nuevosLimites;
+    this.config.esquemaCategoriasVersion = 2;
+
+    await this.guardarConfig(this.config);
+    await this._conciliarTodosLosLedgersYGuardar();
   }
 
   async eliminarMovimiento(id, fecha) {
@@ -260,30 +432,30 @@ export class MonefyDB {
       motivoRevision: ""
     };
 
-    // También actualiza otros movimientos del mismo comercio si estaban en "Otros"
-    const patron = extraerPatronLimpio(comercio);
-    if (guardarRegla && patron) {
-      this.config.reglasCategoria = {
-        ...(this.config.reglasCategoria || {}),
-        [patron]: nuevaCategoria
-      };
-      Object.keys(this.ledgers).forEach((mesKey) => {
-        let cambioEnMes = false;
-        this.ledgers[mesKey] = (this.ledgers[mesKey] || []).map((item) => {
-          if (
-            item.id !== movId &&
-            item.categoria === "Otros" &&
-            normalizarPatron(item.comercio).includes(patron)
-          ) {
-            cambioEnMes = true;
-            return { ...item, categoria: nuevaCategoria };
-          }
-          return item;
+      // También actualiza otros movimientos del mismo comercio si estaban en categoría por defecto
+      const patron = extraerPatronLimpio(comercio);
+      if (guardarRegla && patron) {
+        this.config.reglasCategoria = {
+          ...(this.config.reglasCategoria || {}),
+          [patron]: nuevaCategoria
+        };
+        Object.keys(this.ledgers).forEach((mesKey) => {
+          let cambioEnMes = false;
+          this.ledgers[mesKey] = (this.ledgers[mesKey] || []).map((item) => {
+            if (
+              item.id !== movId &&
+              (item.categoria === "Otros" || item.requiereRevision) &&
+              normalizarPatron(item.comercio).includes(patron)
+            ) {
+              cambioEnMes = true;
+              return { ...item, categoria: nuevaCategoria };
+            }
+            return item;
+          });
+          if (cambioEnMes) this._persistirLedgerLocal(mesKey);
         });
-        if (cambioEnMes) this._persistirLedgerLocal(mesKey);
-      });
-      await this.guardarConfig(this.config);
-    }
+        await this.guardarConfig(this.config);
+      }
 
     await this.guardarLedger(ym, lista);
   }
@@ -453,7 +625,7 @@ export class MonefyDB {
         comercio: raw.comercio,
         monto: Number(raw.monto) || 0,
         moneda: raw.moneda || "CRC",
-        categoria: cat || "Otros",
+        categoria: cat || "Me",
         tipo: esMM
           ? "traslado_multimoney"
           : (raw.medio === "cuenta" ? "debito_cuenta" : "compra_tc"),

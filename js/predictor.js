@@ -36,15 +36,23 @@ export const MODELO_BASE_2025_2026 = {
   },
   // Multiplicador por día de la semana JS getDay() (0 = Dom, 1 = Lun ... 6 = Sáb)
   pesoDiaSemana: [1.241, 0.605, 0.834, 1.095, 0.680, 1.411, 1.135],
-  // Presupuesto variable mensual base por categoría entrenado con 2025–2026 (CRC)
+  // Presupuesto variable mensual base por categoría original de Monefy entrenado con 2025–2026 (CRC)
   presupuestoVariableCategoriasCRC: {
-    "Restaurantes y salidas": 329035,
-    "Comida y súper": 182897,
-    "Compras y ropa": 136361,
-    "Transporte": 109500,
-    "Salud": 7880,
-    "Entretenimiento": 7495,
-    "Otros": 1000
+    "Eating out": 294902,
+    "Home-Food": 182897,
+    "Gifts": 77110,
+    "Me": 72211,
+    "Gasoline": 71014,
+    "Car": 35047,
+    "Uber Eats": 34133,
+    "Health": 7880,
+    "Padel": 7495,
+    "Uber": 3439,
+    "Phone": 700,
+    "Apartamento": 400,
+    "Baggy": 0,
+    "Haircut": 0,
+    "Vacaciones": 0
   }
 };
 

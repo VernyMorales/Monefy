@@ -1049,7 +1049,7 @@ export function calcularEstadoCategorias(config, todosMovimientos, ymSeleccionad
   const fijosPorCatUSD = {};
   (config.gastosFijos || []).forEach((f) => {
     if (f.cuentaEnPresupuesto === false) return;
-    const cat = f.categoria || "Otros";
+    const cat = f.categoria || "Apartamento";
     if (f.moneda === "USD") fijosPorCatUSD[cat] = (fijosPorCatUSD[cat] || 0) + (Number(f.monto) || 0);
     else fijosPorCatCRC[cat] = (fijosPorCatCRC[cat] || 0) + (Number(f.monto) || 0);
   });

@@ -12,6 +12,7 @@ import {
   hoyISO,
   ymDeFecha
 } from "./format.js";
+import { renderAnilloMonefy } from "./monefy-ring.js";
 import {
   renderAnio,
   renderCalendario,
@@ -34,9 +35,10 @@ const SUBTABS_POR_GRUPO = {
     { id: "tasa0", label: "8. Tasa 0" }
   ],
   gastos: [
-    { id: "movimientos", label: "7. Movimientos" },
-    { id: "categorias", label: "4. Categorías" },
-    { id: "calendario", label: "5. Calendario" }
+    { id: "anillo", label: "Anillo" },
+    { id: "movimientos", label: "Movimientos" },
+    { id: "categorias", label: "Barras" },
+    { id: "calendario", label: "Calendario" }
   ],
   futuro: [
     { id: "futuro", label: "2. Futuro" },
@@ -54,6 +56,9 @@ const state = {
   filtrosMov: { q: "", tarjeta: "todas", categoria: "todas", ym: "todos" },
   ymCategorias: "",
   ymCalendario: "",
+  ymAnillo: "",
+  anilloModoFijos: localStorage.getItem("monefy_ring_fijos"),
+  anilloCategoriaActiva: "",
   diaCalendario: "",
   anioResumen: 2026,
   modoPrediccion: localStorage.getItem("monefy_pred_mode") || "esperado",
@@ -68,6 +73,7 @@ async function iniciarApp() {
   const hoy = hoyISO();
   state.ymCategorias = ymDeFecha(hoy);
   state.ymCalendario = ymDeFecha(hoy);
+  state.ymAnillo = ymDeFecha(hoy);
   state.diaCalendario = hoy;
   state.anioResumen = Number(hoy.slice(0, 4)) || 2026;
 
@@ -182,6 +188,31 @@ function renderizarTodo(preservarFocoBusqueda = false) {
     case "tasa0":
       main.innerHTML = renderTasa0(db.config, hoy);
       break;
+    case "anillo": {
+      // Si el usuario aún no eligió modo del anillo, mostrar Variables si hay movimientos variables en el mes; si no, mostrar Todo con fijos
+      const hayVariablesMes = todosMovs.some(
+        (m) =>
+          ymDeFecha(m.fecha) === state.ymAnillo &&
+          !m.reversado &&
+          !m.fijoPagadoId &&
+          !m.tasa0Id &&
+          m.tipo !== "traslado" &&
+          m.tipo !== "traslado_multimoney" &&
+          m.tipo !== "reverso_interes"
+      );
+      const incluirFijos =
+        state.anilloModoFijos === null
+          ? !hayVariablesMes
+          : state.anilloModoFijos === "1";
+
+      main.innerHTML = renderAnilloMonefy(db.config, todosMovs, {
+        ymSeleccionado: state.ymAnillo,
+        incluirFijos,
+        categoriaActiva: state.anilloCategoriaActiva,
+        tcVenta: panorama.tcVenta
+      });
+      break;
+    }
     case "movimientos":
       main.innerHTML = renderMovimientos(db.config, todosMovs, state.filtrosMov);
       break;
@@ -479,7 +510,7 @@ function mostrarModalAjustarTarjeta(ult4) {
   `);
 }
 
-function mostrarModalNuevoMovimiento() {
+function mostrarModalNuevoMovimiento(catPreseleccionada = "") {
   abrirModal(`
     <div class="section-title">
       <span>Agregar movimiento manual</span>
@@ -510,7 +541,7 @@ function mostrarModalNuevoMovimiento() {
             ${(db.config.tarjetas || [])
               .map((t) => `<option value="${t.ultimos4}">${t.banco} ••${t.ultimos4}</option>`)
               .join("")}
-            <option value="CUENTA-BAC">Cuenta BAC / SINPE / Kash</option>
+            <option value="CUENTA-BAC">SINPE / Cuenta BAC</option>
           </select>
         </div>
         <div class="form-row">
@@ -521,7 +552,9 @@ function mostrarModalNuevoMovimiento() {
       <div class="form-row">
         <label>Categoría</label>
         <select name="categoria">
-          ${(db.config.categorias || []).map((c) => `<option value="${c}">${c}</option>`).join("")}
+          ${(db.config.categorias || [])
+            .map((c) => `<option value="${c}" ${catPreseleccionada === c ? "selected" : ""}>${c}</option>`)
+            .join("")}
         </select>
       </div>
       <button type="submit" class="btn btn-primary">Guardar movimiento</button>
@@ -902,6 +935,34 @@ function configurarEventosGlobales() {
     }
     if (action === "abrir-modal-mov") {
       mostrarModalNuevoMovimiento();
+      return;
+    }
+    if (action === "abrir-modal-mov-cat") {
+      mostrarModalNuevoMovimiento(target.dataset.cat || "");
+      return;
+    }
+    if (action === "cambiar-mes-anillo") {
+      state.ymAnillo = target.dataset.ym;
+      state.anilloCategoriaActiva = "";
+      renderizarTodo();
+      return;
+    }
+    if (action === "modo-anillo-fijos") {
+      state.anilloModoFijos = target.dataset.fijos;
+      localStorage.setItem("monefy_ring_fijos", state.anilloModoFijos);
+      state.anilloCategoriaActiva = "";
+      renderizarTodo();
+      return;
+    }
+    if (action === "toggle-cat-anillo") {
+      const cat = target.dataset.cat || "";
+      state.anilloCategoriaActiva = state.anilloCategoriaActiva === cat ? "" : cat;
+      renderizarTodo();
+      return;
+    }
+    if (action === "limpiar-cat-anillo") {
+      state.anilloCategoriaActiva = "";
+      renderizarTodo();
       return;
     }
     if (action === "abrir-modal-tasa0") {
